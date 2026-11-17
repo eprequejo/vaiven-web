@@ -31,9 +31,10 @@ git add -A && git commit -m "…" && git push       # GitHub Pages publica en ~1
 - Reseñas: solo **reales** de Google, copiadas literalmente en `REVIEWS`. Sin reseñas, la sección no sale.
 - Idiomas: `/` (es), `/en/`, `/de/`, `/nl/`, `/fr/`, `/fi/` (finés: Fuengirola tiene una gran comunidad finlandesa); x-default → `/en/`. Para añadir uno: su bloque en `content_i18n.py`, su nombre en `LANG_NAMES` y `python3 src/make_assets.py <ttf>` para su imagen de redes. Las legales siguen solo en español.
 - Si cambia el contenido de verdad, actualiza `CONTENT_DATE` (va al `lastmod` del sitemap). No en cada build.
+- **Traslados desde el aeropuerto** (`/aeropuerto-malaga-marbella/`, `/en/malaga-airport-marbella/`…): una página por zona de `DEST` (`src/content.py`) y por idioma, enlazada desde su tarjeta de Destinos. `min` y `km` son datos reales del trayecto: con `None` salen como hueco y prod no publica. Para añadir un trayecto: su entrada en `DEST` (slug, min, km y textos ES/EN) y la de cada idioma en `content_i18n.py` (`dest`, mismo orden). Las plantillas de la página son las claves `route_*` de cada idioma.
 
 ## Qué bloquea la publicación (`build.py prod`)
-Faltan datos obligatorios (`REQUIRED` en config.py) · quedan huecos · JSON-LD inválido · FAQ visibles ≠ FAQPage · ≠1 `<h1>` · `lang` incorrecto · title >60 / description >160 · canonical o hreflang mal · sitemap ≠ páginas indexables · enlace o ancla rota · CSS/JS externo · ficheros internos en `docs/` · HTML >18 KB gzip, fuentes >80 KB, portada >120 KB.
+Faltan datos obligatorios (`REQUIRED` en config.py) · quedan huecos · JSON-LD inválido · FAQ visibles ≠ FAQPage · ≠1 `<h1>` · `lang` incorrecto · title >60 / description >160 · canonical o hreflang mal · sitemap ≠ páginas indexables · página indexable sin enlace desde la portada de su idioma · enlace o ancla rota · CSS/JS externo · ficheros internos en `docs/` · HTML >18 KB gzip, fuentes >80 KB, portada >120 KB.
 
 ## Puesta en marcha
 1. Rellenar en `src/config.py` todo lo de `REQUIRED` → `python3 src/build.py prod` → commit + push.

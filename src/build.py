@@ -78,12 +78,43 @@ def group_types_text(lang):
     """«bodas e invitados, grupos de golf, … y empresas o eventos»: la misma lista que las tarjetas de Grupos."""
     return and_list([g[1] for g in T[lang]['group_types']], lang, serial=True)
 
-def faq_items(lang):
+def with_data(faq, extra):
     """[(pregunta, respuesta, campos)] que se pintan: fuera las que piden un dato que falta en config."""
+    return [(q, a, extra) for q, a, needs in faq if all(getattr(C, n) for n in needs)]
+
+def faq_items(lang):
     n, cars = group_example()
     extra = {'included': included_text(lang), 'pax': C.MAX_PAX, 'group_n': n, 'group_cars': cars,
              'group_types': group_types_text(lang)}
-    return [(q, a, extra) for q, a, needs in T[lang]['faq'] if all(getattr(C, n) for n in needs)]
+    return with_data(T[lang]['faq'], extra)
+
+
+# --- páginas de traslado desde el aeropuerto: una por zona de DEST y por idioma -------------------
+def route_path(lang, d):
+    return T[lang]['path'] + T[lang]['route_slug'].format(slug=d['slug']) + '/'
+
+def route_alternates(d):
+    """hreflang de un trayecto: sus versiones en todos los idiomas; x-default → inglés, como las portadas."""
+    return [(l, route_path(l, d)) for l in LANGS] + [('x-default', route_path('en', d))]
+
+def route_val(d, key):
+    """Minutos o km del trayecto. Sin dato, hueco visible (como los de config): prod no publica."""
+    if d[key] is None:
+        name = f'{HOLE}RUTA_{d["slug"]}_{key}'.upper().replace('-', '_')
+        return f'<mark class="hole">{name}</mark>'
+    return str(d[key])
+
+def route_extra(lang, d):
+    return {'name': d[lang][0], 'min': route_val(d, 'min'), 'km': route_val(d, 'km'),
+            'included': included_text(lang), 'pax': C.MAX_PAX}
+
+def route_faq_items(lang, d):
+    return with_data(T[lang]['route_faq'], route_extra(lang, d))
+
+def route_title(lang, name):
+    """Con la marca si cabe; si el destino es largo (Benalmádena y Torremolinos), sin ella."""
+    full = T[lang]['route_title'].format(name=name)
+    return full if len(full) <= check.MAX_TITLE else full.rsplit(' · ', 1)[0]
 
 
 def wa(text):
@@ -204,13 +235,15 @@ def head(lang, title, desc, path, robots=INDEX, alternates=(), og=None, ld=None)
 
 
 # --- piezas comunes -------------------------------------------------------------------------
-def header(lang):
+def header(lang, paths=None):
+    """paths: {idioma: ruta} de esta misma página en cada idioma (sin él, el selector lleva a las portadas)."""
     t = T[lang]
     base = t['path']
+    paths = paths or {l: T[l]['path'] for l in LANGS}
     # #grupos solo existe si hay MAX_PAX (los coches del ejemplo salen de ahí)
     links = ''.join(f'<a href="{base}{h}">{n}</a>' for h, n in t['nav'] if h != '#grupos' or C.MAX_PAX)
     # Selector de idioma sin JS: <details> con un enlace por idioma (hreflang/lang en cada uno)
-    opts = ''.join(f'<a href="{T[l]["path"]}" hreflang="{l}" lang="{l}"' + (' aria-current="page"' if l == lang else '') + f'>{LANG_NAMES[l]}</a>'
+    opts = ''.join(f'<a href="{paths[l]}" hreflang="{l}" lang="{l}"' + (' aria-current="page"' if l == lang else '') + f'>{LANG_NAMES[l]}</a>'
                    for l in LANGS)
     sw = f'<details class="langs"><summary class="lang">{lang.upper()}<span class="vh"> · {t['lang_label']}: {LANG_NAMES[lang]}</span></summary><div class="langs-menu">{opts}</div></details>'
     return f'''<header class="nav">
@@ -299,20 +332,52 @@ def share_link(lang, label_key='share_btn', cls='share'):
 
 
 # --- «yavoy en pocas palabras»: cada valor sale de config/content, nada escrito dos veces ------
+def cap(s):
+    return s[:1].upper() + s[1:]
+
+def facts_box(title, rows, labels):
+    dl = ''.join(f'<div><dt>{labels[k]}</dt><dd>{v}</dd></div>' for k, v in rows)
+    return f'<div class="facts"><h3>{title}</h3><dl>{dl}</dl></div>'
+
+def booking_rows(t):
+    """Plazas, reserva y pago: las mismas filas en la ficha de la portada y en la de cada trayecto."""
+    rows = [('pax', t['pax_value'].format(n=C.MAX_PAX))] if C.MAX_PAX else []
+    return rows + [('book', t['book_value']), ('pay', f"{t['payment']} · {t['pay_when']}")]
+
 def facts(lang):
     t = T[lang]
     rows = [('base', f'{C.BASE_TOWN} ({C.BASE_REGION})'), ('vtc', hv('VTC_NO')),
             ('area', f"{', '.join(AREA)} {t['area_more']}"), ('hours', t['hours']),
-            ('langs', t['langs'][0].upper() + t['langs'][1:])]
+            ('langs', cap(t['langs']))]
+    book = booking_rows(t)
     if C.MAX_PAX:
-        rows.append(('pax', t['pax_value'].format(n=C.MAX_PAX)))
-        rows.append(('groups', t['groups_value']))
-    rows += [('book', t['book_value']), ('pay', f"{t['payment']} · {t['pay_when']}")]
-    dl = ''.join(f'<div><dt>{t["facts"][k]}</dt><dd>{v}</dd></div>' for k, v in rows)
-    return f'<div class="facts"><h3>{t["facts_h"]}</h3><dl>{dl}</dl></div>'
+        book.insert(1, ('groups', t['groups_value']))
+    return facts_box(t['facts_h'], rows + book, t['facts'])
 
 
 # --- JSON-LD --------------------------------------------------------------------------------
+AIRPORT = {'@type': 'Airport', 'name': 'Aeropuerto de Málaga-Costa del Sol', 'iataCode': 'AGP'}
+
+def ld_faq(url, lang, items):
+    """FAQPage con la misma lista que las FAQ visibles (faq_html): no pueden divergir."""
+    return {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': lang, 'isPartOf': {'@id': url + '#webpage'}, 'mainEntity': [
+        {'@type': 'Question', 'name': plain(q, **x), 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a, **x)}} for q, a, x in items]}
+
+def ld_route(lang, d):
+    t = T[lang]
+    name = d[lang][0]
+    url = SITE + route_path(lang, d)
+    h1 = t['route_h1'].format(name=name)
+    page = {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': route_title(lang, name),
+            'description': t['route_desc'].format(name=name), 'inLanguage': lang, 'dateModified': C.CONTENT_DATE,
+            'isPartOf': {'@id': SITE + '/#website'}, 'breadcrumb': {'@id': url + '#breadcrumb'}, 'mainEntity': {'@id': url + '#service'}}
+    service = {'@type': 'Service', '@id': url + '#service', 'name': h1, 'serviceType': t['offers'][0],
+               'provider': {'@id': SITE + '/#business'}, 'areaServed': [AIRPORT, {'@type': 'Place', 'name': name}]}
+    crumbs = {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': t['route_home'], 'item': SITE + t['path']},
+        {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}
+    return [page, service, crumbs, ld_faq(url, lang, route_faq_items(lang, d))]
+
 def ld_home(lang):
     t = T[lang]
     url = SITE + t['path']
@@ -322,8 +387,7 @@ def ld_home(lang):
         'image': SITE + '/og.jpg', 'logo': SITE + '/apple-touch-icon.png',
         'currenciesAccepted': 'EUR', 'paymentAccepted': t['payment'], 'knowsLanguage': ['es', 'en'],
         'address': {'@type': 'PostalAddress', 'addressLocality': C.BASE_TOWN, 'addressRegion': C.BASE_REGION, 'addressCountry': 'ES'},
-        'areaServed': [{'@type': 'Airport', 'name': 'Aeropuerto de Málaga-Costa del Sol', 'iataCode': 'AGP'},
-                       {'@type': 'AdministrativeArea', 'name': 'Costa del Sol'}] + [{'@type': 'City', 'name': a} for a in AREA],
+        'areaServed': [AIRPORT, {'@type': 'AdministrativeArea', 'name': 'Costa del Sol'}] + [{'@type': 'City', 'name': a} for a in AREA],
         'openingHoursSpecification': {'@type': 'OpeningHoursSpecification',
             'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
             'opens': '00:00', 'closes': '23:59'},
@@ -341,10 +405,7 @@ def ld_home(lang):
            'inLanguage': LANGS, 'publisher': {'@id': SITE + '/#business'}}
     page = {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': t['title'], 'description': t['desc'],
             'inLanguage': lang, 'dateModified': C.CONTENT_DATE, 'isPartOf': {'@id': SITE + '/#website'}, 'about': {'@id': SITE + '/#business'}}
-    # Misma lista que las FAQ visibles: no pueden divergir.
-    faq = {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': lang, 'isPartOf': {'@id': url + '#webpage'}, 'mainEntity': [
-        {'@type': 'Question', 'name': plain(q), 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a, **x)}} for q, a, x in faq_items(lang)]}
-    return [biz, web, page, faq]
+    return [biz, web, page, ld_faq(url, lang, faq_items(lang))]
 
 
 # --- portada (ES y EN) ----------------------------------------------------------------------
@@ -386,25 +447,21 @@ def home(lang):
         strip.insert(0, f'<a href="{esc(C.GOOGLE_REVIEWS_URL)}">{r}</a>' if C.GOOGLE_REVIEWS_URL else r)
     out += f'<section class="strip" aria-label="{t["strip_label"]}"><div class="wrap">' + ''.join(f'<span>{s}</span>' for s in strip) + '</div></section>\n'
 
-    steps = ''.join(f'<div class="card"><span class="step-num">{i}</span><h3>{h}</h3><p class="dest-note">{p}</p></div>' for i, (h, p) in enumerate(t['steps'], 1))
     out += f'''<section id="como" class="section">
 <div class="wrap">
 <div class="section-head"><span class="eyebrow">{t['how_eyebrow']}</span><h2>{t['how_h2']}</h2><p class="lead">{t['how_lead']}</p></div>
-<div class="grid-3">{steps}</div>
+<div class="grid-3">{steps_html(t)}</div>
 </div>
 </section>
 '''
-    cards = ''
-    for d in DEST:
-        name, note, to = d[lang]
-        cards += (f'<a class="card dest" href="{wa(t["dest_wa"].format(to=to))}">'
-                  f'<h3>{name}</h3>'
-                  f'<p class="dest-note">{note}</p><span class="dest-cta">{t["dest_cta"]}</span></a>\n')
+    # Cada zona lleva a su página de traslado desde el aeropuerto (el WhatsApp está en el buscador, los chips y esa página)
+    cards = ''.join(f'<a class="card dest" href="{route_path(lang, d)}"><h3>{d[lang][0]}</h3>'
+                    f'<p class="dest-note">{d[lang][1]}</p><span class="dest-cta">{t["route_card"]}</span></a>\n' for d in DEST)
     chips = ''.join(f'<a class="chip" href="{wa(m)}">{n}</a>' for n, m in t['chips'])
     out += f'''<section id="destinos" class="section sand">
 <div class="wrap">
 <div class="section-head"><span class="eyebrow">{t['dest_eyebrow']}</span><h2>{t['dest_h2']}</h2><p class="lead">{t['dest_lead']}</p></div>
-<div class="grid-3">
+<div class="grid-4">
 {cards}</div>
 <div class="chips">{chips}</div>
 </div>
@@ -445,28 +502,88 @@ def home(lang):
 </div>
 </section>
 '''
-    faq = ''.join(f'<details><summary>{fmt(q)}</summary><p>{fmt(a, **x)}</p></details>\n' for q, a, x in faq_items(lang))
-    out += f'''<section id="faq" class="section sand faq">
+    out += faq_section(t, faq_items(lang)) + cta_section(lang) + '</main>\n'
+    return out + footer(lang)
+
+
+# --- piezas que comparten la portada y las páginas de trayecto -------------------------------
+def steps_html(t):
+    return ''.join(f'<div class="card"><span class="step-num">{i}</span><h3>{h}</h3><p class="dest-note">{p}</p></div>' for i, (h, p) in enumerate(t['steps'], 1))
+
+def faq_section(t, items):
+    """FAQ visible. ld_faq() pinta el FAQPage con los mismos items."""
+    faq = ''.join(f'<details><summary>{fmt(q, **x)}</summary><p>{fmt(a, **x)}</p></details>\n' for q, a, x in items)
+    return f'''<section id="faq" class="section sand faq">
 <div class="wrap">
 <h2>{t['faq_h2']}</h2>
 <div>
 {faq}</div>
 </div>
 </section>
-<section class="section">
+'''
+
+def cta_section(lang, msg=None):
+    t = T[lang]
+    return f'''<section class="section">
 <div class="wrap">
 <div class="cta-box">
 <div><h2>{t['cta_h2']}</h2><p>{t['cta_p']}</p></div>
 <div class="cta-actions">
-<a class="btn btn-navy" href="{wa(t['wa_generic'])}">{wa_icon(20)}{t['cta_final']}</a>
+<a class="btn btn-navy" href="{wa(msg or t['wa_generic'])}">{wa_icon(20)}{t['cta_final']}</a>
 {share_link(lang)}
 </div>
 </div>
 </div>
 </section>
-</main>
 '''
-    return out + footer(lang)
+
+
+# --- página de traslado desde el aeropuerto ------------------------------------------------
+def route_page(lang, d):
+    t = T[lang]
+    name, note, to, text = d[lang]
+    x = route_extra(lang, d)
+    alternates = route_alternates(d)
+    h1 = t['route_h1'].format(name=name)
+    msg = t['route_wa'].format(to=to)
+    out = head(lang, route_title(lang, name), t['route_desc'].format(name=name), route_path(lang, d),
+               alternates=alternates, og=True, ld=ld_route(lang, d))
+    out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
+
+    rows = [('time', t['route_time'].format(min=x['min'])), ('dist', f"{x['km']} km")]
+    if C.INCLUDED:
+        rows.append(('incl', cap(included_text(lang))))
+    box = facts_box(f'AGP → {name}', rows + booking_rows(t), {**t['facts'], **t['route_facts']})
+    note_lang = f'<p class="go-note">{t["lang_note"]}</p>' if t.get('lang_note') else ''
+    out += f'''<section class="section team route-hero">
+<div class="wrap">
+<div class="section-head">
+<p class="crumbs"><a href="{t['path']}">{t['route_home']}</a> › {name}</p>
+<span class="eyebrow on-dark">{DOT}<span>{t['route_eyebrow']}</span></span>
+<h1>{h1}</h1>
+<p class="lead">{t['route_lead'].format(name=name)}</p>
+<a class="btn btn-wa" href="{wa(msg)}">{wa_icon(20)}{t['cta_hero']}</a>{note_lang}
+</div>
+{box}
+</div>
+</section>
+<section class="section">
+<div class="wrap">
+<div class="section-head"><h2>{t['route_zones_h2'].format(name=name)}</h2><p class="lead">{text}</p><p class="dest-note">{note}</p></div>
+<div class="grid-3">{steps_html(t)}</div>
+</div>
+</section>
+'''
+    out += faq_section(t, route_faq_items(lang, d))
+    others = ''.join(f'<a class="chip" href="{route_path(lang, o)}">{o[lang][0]}</a>' for o in DEST if o is not d)
+    out += f'''<section class="section">
+<div class="wrap">
+<h2>{t['route_more_h2']}</h2>
+<div class="chips">{others}</div>
+</div>
+</section>
+'''
+    return out + cta_section(lang, msg) + '</main>\n' + footer(lang)
 
 
 # --- páginas legales (solo ES, noindex) y 404 --------------------------------------------
@@ -502,11 +619,18 @@ Allow: /
 Sitemap: {SITE}/sitemap.xml
 '''
 
+def indexable_pages():
+    """[(ruta, alternates, pintar)] de todas las páginas indexables: la misma lista para build() y el sitemap."""
+    pages = [(T[l]['path'], ALTERNATES, lambda l=l: home(l)) for l in LANGS]
+    for d in DEST:
+        pages += [(route_path(l, d), route_alternates(d), lambda l=l, d=d: route_page(l, d)) for l in LANGS]
+    return pages
+
 def sitemap_xml():
     urls = ''
-    for lang in LANGS:
-        alts = ''.join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{SITE}{p}"/>' for h, p in ALTERNATES)
-        urls += f'<url><loc>{SITE}{T[lang]["path"]}</loc><lastmod>{C.CONTENT_DATE}</lastmod>{alts}</url>\n'
+    for path, alternates, _ in indexable_pages():
+        alts = ''.join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{SITE}{p}"/>' for h, p in alternates)
+        urls += f'<url><loc>{SITE}{path}</loc><lastmod>{C.CONTENT_DATE}</lastmod>{alts}</url>\n'
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
             + urls + '</urlset>\n')
@@ -520,8 +644,8 @@ def write(out, rel, content):
         f.write(minify_html(wa_new_tab(content)) if rel.endswith('.html') else content)
 
 def build(out):
-    for lang in LANGS:
-        write(out, T[lang]['path'].lstrip('/') + 'index.html', home(lang))
+    for path, _, render in indexable_pages():
+        write(out, path.lstrip('/') + 'index.html', render())
     for slug in LEGAL:
         write(out, f'{slug}/index.html', legal_page(slug))
     write(out, '404.html', page_404())

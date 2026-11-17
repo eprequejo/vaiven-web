@@ -104,6 +104,11 @@ class Page(HTMLParser):
             self._buf += data
 
 
+def page_lang(path):
+    """Idioma de una ruta por su prefijo (/en/…, /de/…); sin prefijo, el de la raíz."""
+    return next((l for h, l in HOMES.items() if h != '/' and path.startswith(h)), LANGS[0])
+
+
 def html_files(root):
     for d, _, files in os.walk(root):
         for f in files:
@@ -186,7 +191,7 @@ def run(root, domain=None, allow_holes=False):
         # 3. h1 y lang
         if p.h1 != 1:
             err(f'{tag}: {p.h1} <h1> (debe haber 1)')
-        want_lang = next((l for h, l in HOMES.items() if h != '/' and path.startswith(h)), LANGS[0])
+        want_lang = page_lang(path)
         if p.lang != want_lang:
             err(f'{tag}: lang="{p.lang}", esperado "{want_lang}"')
         # 4. title y description
@@ -256,6 +261,13 @@ def run(root, domain=None, allow_holes=False):
                 err(f'{path}: hreflang no recíproco con {tpath}')
         if p.alternates.get(p.lang) != origin + path:
             err(f'{path}: falta hreflang a sí misma ({p.lang})')
+
+    # 11. toda página indexable que no es portada se enlaza desde la portada de su idioma: sin ese enlace
+    #     Google la descubre tarde (o nunca) y no le pasa autoridad. Cubre también la página huérfana.
+    for path in sorted(indexable - set(HOMES)):
+        home = T[page_lang(path)]['path']
+        if path not in {urlparse(h).path for h in pages[home][1].links}:
+            err(f'{path}: no está enlazada desde la portada {home}')
 
     # 6. sitemap = páginas indexables
     sm = os.path.join(root, 'sitemap.xml')

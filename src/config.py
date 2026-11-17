@@ -43,7 +43,7 @@ INCLUDED = ['toll', 'night', 'luggage']  # qué incluye el precio (claves de con
 
 # Fecha del último cambio REAL de contenido (va al <lastmod> del sitemap).
 # Cámbiala solo cuando cambie el texto, no en cada build.
-CONTENT_DATE = '2026-10-20'
+CONTENT_DATE = '2026-11-17'
 # Fecha de los textos legales (su «Última actualización»). Aparte: cambiar la portada no cambia lo legal.
 LEGAL_DATE = '2026-10-20'
 

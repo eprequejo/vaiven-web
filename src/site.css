@@ -146,6 +146,11 @@ section[id]{scroll-margin-top:72px}
 .facts dt{color:#C8D3DB;font-weight:600}
 .facts dd{margin:0;color:var(--cream);font-weight:600}
 @media (max-width:900px){.team .wrap{grid-template-columns:1fr}}
+/* página de traslado desde el aeropuerto: la misma banda azul y ficha que «Quiénes somos» */
+.route-hero h1{font-size:clamp(34px,5vw,54px);font-weight:800;line-height:1.05;letter-spacing:-.025em}
+.route-hero .btn{align-self:flex-start;margin-top:8px}
+.crumbs{font-size:14px;color:#C8D3DB}
+.crumbs a{color:var(--cream)}
 @media (max-width:640px){.facts{padding:20px}.facts dl div{grid-template-columns:1fr;gap:2px}}
 
 /* reseñas */

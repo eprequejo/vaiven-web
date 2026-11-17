@@ -60,6 +60,26 @@ T = {
     'dest_h2': 'Transfer privado a donde tú quieras',
     'dest_lead': 'Precio fijo por coche, no por persona, y por escrito antes de confirmar. Te llevamos de puerta a puerta: a cenar, a la playa, al golf, a una boda o al aeropuerto. Estas son las zonas donde más nos movemos; para cualquier otra, pregunta.',
     'dest_cta': 'Pedir precio cerrado →',
+    # Páginas de traslado desde el aeropuerto (una por zona de DEST). {name} = nombre de la zona;
+    # {min} y {km} = datos del trayecto; {included} y {pax} = los de la FAQ general.
+    'route_card': 'Traslado desde el aeropuerto →',
+    'route_slug': 'aeropuerto-malaga-{slug}',
+    'route_title': 'Transfer aeropuerto Málaga – {name} · {brand}',
+    'route_desc': 'Traslado privado del aeropuerto de Málaga a {name}, puerta a puerta: precio cerrado por WhatsApp, conductor en llegadas y pago al llegar.',
+    'route_eyebrow': 'Traslado privado desde el aeropuerto',
+    'route_h1': 'Traslado del aeropuerto de Málaga a {name}',
+    'route_lead': '{brand} te recoge en llegadas del aeropuerto de Málaga y te lleva hasta la puerta de tu alojamiento en {name}. Precio cerrado por coche, por escrito antes de confirmar, y pagas al llegar.',
+    'route_facts': {'time': 'Duración aprox.', 'dist': 'Distancia', 'incl': 'Incluye'},
+    'route_time': 'Unos {min} min',
+    'route_zones_h2': 'Dónde te dejamos en {name}',
+    'route_faq': [
+        ('¿Cuánto se tarda del aeropuerto de Málaga a {name}?', 'Unos {min} minutos en coche, para unos {km} km, con tráfico normal. En hora punta o en pleno verano puede tardarse algo más, pero el precio cerrado que te damos por WhatsApp no cambia por el tráfico: al llegar a {name} pagas exactamente lo acordado.', []),
+        ('¿Dónde me espera el conductor en el aeropuerto de Málaga?', 'En la zona de llegadas. Al confirmar la reserva por WhatsApp te mandamos el nombre del conductor, el coche y la matrícula para que os encontréis sin problema. Si tu vuelo se adelanta o se retrasa, avísanos por el mismo chat y ajustamos la recogida antes de salir hacia {name}.', []),
+        ('¿Cuánto cuesta el traslado del aeropuerto de Málaga a {name}?', 'Es un precio cerrado por coche, no por persona, que te damos por escrito por WhatsApp antes de confirmar. Incluye {included}. Caben hasta {pax} personas con su equipaje y, si sois más, mandamos varios coches a la vez. Pagas al llegar, en efectivo, con tarjeta o por Bizum.', ['INCLUDED', 'MAX_PAX']),
+    ],
+    'route_more_h2': 'Otros traslados desde el aeropuerto',
+    'route_home': 'Inicio',
+    'route_wa': 'Hola, quiero un traslado del aeropuerto de Málaga a {to}',
     # Sección «¿Sois un grupo?». Los tipos (título, para la FAQ, texto, mensaje de WhatsApp) alimentan la sección y la FAQ.
     'groups_eyebrow': 'Grupos',
     'groups_h2': '¿Sois un grupo?',
@@ -72,7 +92,6 @@ T = {
         ('Despedidas y fiestas', 'despedidas y fiestas', 'Ida y vuelta de noche, sin que nadie tenga que conducir.', 'Hola, queremos traslados para una despedida'),
         ('Empresas y eventos', 'empresas o eventos', 'Equipos que llegan al aeropuerto, congresos y cenas de empresa.', 'Hola, queremos traslados para un evento de empresa'),
     ],
-    'dest_wa': 'Hola, quiero un traslado a {to}',
     'chips': [
         ('Aeropuerto de Málaga', 'Hola, quiero un traslado desde o hasta el aeropuerto de Málaga'),
         ('Puerto y estación María Zambrano', 'Hola, necesito un traslado desde el puerto o la estación de Málaga'),
@@ -179,6 +198,24 @@ T = {
     'dest_h2': 'Private transfers wherever you want to go',
     'dest_lead': 'Fixed price per car, not per person, in writing before you confirm. Door to door: to dinner, the beach, golf, a wedding or the airport. These are the areas where we drive most; for anywhere else, just ask.',
     'dest_cta': 'Get a fixed price →',
+    'route_card': 'Transfer from the airport →',
+    'route_slug': 'malaga-airport-{slug}',
+    'route_title': 'Málaga Airport to {name} Transfer · {brand}',
+    'route_desc': 'Private transfer from Málaga Airport to {name}, door to door: fixed price on WhatsApp, driver at arrivals, pay on arrival.',
+    'route_eyebrow': 'Private airport transfer',
+    'route_h1': 'Málaga Airport to {name} transfer',
+    'route_lead': '{brand} meets you at arrivals at Málaga Airport and drives you to the door of your accommodation in {name}. Fixed price per car, in writing before you confirm, and you pay when you arrive.',
+    'route_facts': {'time': 'Approx. time', 'dist': 'Distance', 'incl': 'Included'},
+    'route_time': 'About {min} min',
+    'route_zones_h2': 'Where we drop you off in {name}',
+    'route_faq': [
+        ('How long does it take from Málaga Airport to {name}?', 'About {min} minutes by car, roughly {km} km, in normal traffic. At rush hour or in high summer it can take a little longer, but the fixed price we give you on WhatsApp does not change with traffic: you pay exactly what we agreed when you arrive in {name}.', []),
+        ('Where does the driver meet me at Málaga Airport?', 'In the arrivals area. Once you confirm on WhatsApp, we send you the driver\'s name, the car and the plate so you can find each other easily. If your flight lands early or late, let us know in the same chat and we adjust the pickup before heading to {name}.', []),
+        ('How much is a transfer from Málaga Airport to {name}?', 'It is a fixed price per car, not per person, which we give you in writing on WhatsApp before you confirm. It includes {included}. Up to {pax} people fit in each car with their luggage, and if there are more of you, we send several cars at once. You pay on arrival, in cash, by card or with Bizum.', ['INCLUDED', 'MAX_PAX']),
+    ],
+    'route_more_h2': 'Other transfers from the airport',
+    'route_home': 'Home',
+    'route_wa': 'Hi, I would like a transfer from Málaga Airport to {to}',
     'groups_eyebrow': 'Groups',
     'groups_h2': 'Travelling as a group?',
     'groups_lead': 'We send several cars together at the same time. One WhatsApp chat, one point of contact and one fixed price for the whole group.',
@@ -190,7 +227,6 @@ T = {
         ('Stag and hen parties', 'stag and hen parties', 'There and back at night, so nobody has to drive.', 'Hi, we would like transfers for a stag or hen party'),
         ('Companies and events', 'companies or events', 'Teams arriving at the airport, conferences and company dinners.', 'Hi, we would like transfers for a company event'),
     ],
-    'dest_wa': 'Hi, I would like a transfer to {to}',
     'chips': [
         ('Málaga Airport', 'Hi, I would like a transfer to or from Málaga Airport'),
         ('Port and María Zambrano station', 'Hi, I need a transfer from Málaga port or train station'),
@@ -244,24 +280,58 @@ T = {
 },
 }
 
-# Zonas donde más trabajamos (tarjetas de Destinos).
+# Zonas donde más trabajamos: tarjetas de Destinos y, cada una, su página de traslado desde el aeropuerto.
+# slug, min y km son iguales en todos los idiomas. min y km son datos REALES del trayecto (minutos y km desde
+# el aeropuerto): None = hueco, se pinta en naranja en preview y `build.py prod` no publica.
+# Valores (17-nov-2026): ruta en coche de OSRM sobre OpenStreetMap desde la terminal de AGP hasta el centro de
+# cada destino (Benalmádena y Torremolinos: Benalmádena Costa, el más lejano); km redondeados y minutos sin
+# tráfico redondeados al alza a múltiplos de 5.
+# Por idioma: (nombre, nota de la tarjeta, destino del mensaje de WhatsApp, texto propio de la página del trayecto).
 DEST = [
-    {'es': ('Mijas Pueblo', 'Pueblo, Mijas Golf, Osunillas y Valtocado.', 'Mijas Pueblo'),
-     'en': ('Mijas Pueblo', 'The village, Mijas Golf, Osunillas and Valtocado.', 'Mijas Pueblo')},
-    {'es': ('La Cala y Mijas Costa', 'La Cala, Calahonda, Riviera, Miraflores, El Chaparral.', 'La Cala de Mijas'),
-     'en': ('La Cala and Mijas Costa', 'La Cala, Calahonda, Riviera, Miraflores, El Chaparral.', 'La Cala de Mijas')},
-    {'es': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal y centro.', 'Fuengirola'),
-     'en': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal and the centre.', 'Fuengirola')},
-    {'es': ('Benalmádena y Torremolinos', 'Costa, pueblo y Arroyo de la Miel.', 'Benalmádena'),
-     'en': ('Benalmádena and Torremolinos', 'Coast, village and Arroyo de la Miel.', 'Benalmádena')},
-    {'es': ('Marbella', 'Centro, Elviria, Puerto Banús, San Pedro.', 'Marbella'),
-     'en': ('Marbella', 'Centre, Elviria, Puerto Banús, San Pedro.', 'Marbella')},
-    {'es': ('Málaga centro', 'Centro histórico, puerto y estación María Zambrano.', 'Málaga centro'),
-     'en': ('Málaga city centre', 'Old town, port and María Zambrano station.', 'Málaga city centre')},
+    {'slug': 'mijas-pueblo', 'min': 30, 'km': 25,
+     'es': ('Mijas Pueblo', 'Pueblo, Mijas Golf, Osunillas y Valtocado.', 'Mijas Pueblo',
+            'Mijas Pueblo está en la sierra, sobre Fuengirola, y el último tramo es de subida. Te dejamos en la puerta, también en las urbanizaciones y casas de campo de los alrededores.'),
+     'en': ('Mijas Pueblo', 'The village, Mijas Golf, Osunillas and Valtocado.', 'Mijas Pueblo',
+            'Mijas Pueblo sits in the hills above Fuengirola, and the last stretch is uphill. We drop you at the door, including the urbanizaciones and country houses around the village.')},
+    {'slug': 'la-cala-mijas', 'min': 35, 'km': 34,
+     'es': ('La Cala y Mijas Costa', 'La Cala, Calahonda, Riviera, Miraflores, El Chaparral.', 'La Cala de Mijas',
+            'Es la costa de Mijas, entre Fuengirola y Marbella, y es donde tenemos la base: conocemos cada urbanización, así que basta con que nos digas el nombre de la tuya.'),
+     'en': ('La Cala and Mijas Costa', 'La Cala, Calahonda, Riviera, Miraflores, El Chaparral.', 'La Cala de Mijas',
+            'This is the Mijas coastline, between Fuengirola and Marbella, and it is where we are based: we know every urbanización, so just tell us the name of yours.')},
+    {'slug': 'fuengirola', 'min': 30, 'km': 27,
+     'es': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal y centro.', 'Fuengirola',
+            'Fuengirola está en la costa, entre Benalmádena y Mijas Costa. Te llevamos a cualquier hotel o apartamento del paseo marítimo, de Los Boliches o de Torreblanca, y también a las urbanizaciones de las afueras.'),
+     'en': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal and the centre.', 'Fuengirola',
+            'Fuengirola is on the coast between Benalmádena and Mijas Costa. We take you to any hotel or apartment on the seafront, in Los Boliches or Torreblanca, and to the urbanizaciones on the outskirts.')},
+    {'slug': 'benalmadena-torremolinos', 'min': 25, 'km': 13,
+     'es': ('Benalmádena y Torremolinos', 'Costa, pueblo y Arroyo de la Miel.', 'Benalmádena',
+            'Son los destinos más cercanos al aeropuerto en dirección oeste por la Costa del Sol. Te dejamos tanto en la costa como en Benalmádena Pueblo o Arroyo de la Miel.'),
+     'en': ('Benalmádena and Torremolinos', 'Coast, village and Arroyo de la Miel.', 'Benalmádena',
+            'These are the closest destinations to the airport heading west along the Costa del Sol. We drop you on the coast as well as in Benalmádena Pueblo or Arroyo de la Miel.')},
+    {'slug': 'marbella', 'min': 45, 'km': 53,
+     'es': ('Marbella', 'Centro, Elviria, Puerto Banús, San Pedro.', 'Marbella',
+            'Marbella está más al oeste, por la costa. Te llevamos al centro, a Puerto Banús, a San Pedro de Alcántara o a cualquier urbanización de la Milla de Oro o de Elviria.'),
+     'en': ('Marbella', 'Centre, Elviria, Puerto Banús, San Pedro.', 'Marbella',
+            'Marbella is further west along the coast. We take you to the centre, Puerto Banús, San Pedro de Alcántara or any urbanización on the Golden Mile or in Elviria.')},
+    {'slug': 'estepona', 'min': 65, 'km': 84,
+     'es': ('Estepona', 'Centro, puerto deportivo y urbanizaciones de la costa.', 'Estepona',
+            'Estepona es el más occidental de estos destinos, pasada Marbella. Te dejamos en el centro, junto al puerto deportivo o en las urbanizaciones de la costa entre Estepona y San Pedro.'),
+     'en': ('Estepona', 'Town centre, marina and coastal urbanizaciones.', 'Estepona',
+            'Estepona is the furthest west of these destinations, past Marbella. We drop you in the town centre, by the marina or at the coastal urbanizaciones between Estepona and San Pedro.')},
+    {'slug': 'malaga-centro', 'min': 25, 'km': 14,
+     'es': ('Málaga centro', 'Centro histórico, puerto y estación María Zambrano.', 'Málaga centro',
+            'Es el trayecto más corto desde el aeropuerto. Te dejamos en tu hotel o apartamento del centro histórico, en el puerto para un crucero o en la estación María Zambrano.'),
+     'en': ('Málaga city centre', 'Old town, port and María Zambrano station.', 'Málaga city centre',
+            'This is the shortest ride from the airport. We drop you at your hotel or apartment in the old town, at the port for a cruise or at María Zambrano station.')},
+    {'slug': 'nerja', 'min': 60, 'km': 71,
+     'es': ('Nerja', 'Centro, Balcón de Europa, Burriana y Maro.', 'Nerja',
+            'Nerja está al este de Málaga, en dirección contraria a Marbella, en la Axarquía. Te dejamos en el centro, junto al Balcón de Europa, en la playa de Burriana o en Maro.'),
+     'en': ('Nerja', 'Centre, Balcón de Europa, Burriana and Maro.', 'Nerja',
+            'Nerja lies east of Málaga, in the opposite direction to Marbella, in the Axarquía. We drop you in the centre, by the Balcón de Europa, at Burriana beach or in Maro.')},
 ]
 
-# Zonas servidas (JSON-LD areaServed): nombres propios, iguales en los dos idiomas.
-AREA = ['Mijas', 'Fuengirola', 'Benalmádena', 'Torremolinos', 'Marbella', 'Málaga']
+# Zonas servidas (JSON-LD areaServed y ficha): nombres propios, iguales en todos los idiomas.
+AREA = ['Mijas', 'Fuengirola', 'Benalmádena', 'Torremolinos', 'Marbella', 'Estepona', 'Málaga', 'Nerja']
 
 
 # Qué incluye el precio (config.INCLUDED los referencia por clave), por idioma.
@@ -278,12 +348,12 @@ from content_i18n import TEXT as _I18N
 _EN = T['en']
 for _lang, _t in _I18N.items():
     _t = dict(_t)
-    for _k in ('wa_generic', 'wa_to', 'dest_wa', 'chat'):
+    for _k in ('wa_generic', 'wa_to', 'route_wa', 'chat'):
         _t[_k] = _EN[_k]
     _t['chips'] = [(label, msg) for label, (_, msg) in zip(_t['chips'], _EN['chips'], strict=True)]
     _t['group_types'] = [g + (en[3],) for g, en in zip(_t['group_types'], _EN['group_types'], strict=True)]
-    for _d, (_name, _note) in zip(DEST, _t.pop('dest'), strict=True):
-        _d[_lang] = (_name, _note, _d['en'][2])
+    for _d, (_name, _note, _route) in zip(DEST, _t.pop('dest'), strict=True):
+        _d[_lang] = (_name, _note, _d['en'][2], _route)
     for _key, _label in _t.pop('included').items():
         INCLUDED_LABELS[_key][_lang] = _label
     T[_lang] = _t

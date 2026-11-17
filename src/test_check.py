@@ -12,6 +12,10 @@ FAKE = dict(DOMAIN='example.test', PHONE='34600000000', VTC_NO='MA-0000', RAZON_
 for k, v in FAKE.items():
     setattr(config, k, v)
 import build, check  # build lee config al importarse: después de rellenarlo
+# Minutos y km de prueba para los trayectos (los reales los pone Estela en content.DEST)
+for _d in build.DEST:
+    _d['min'], _d['km'] = _d['min'] or 30, _d['km'] or 25
+ROUTE_ES, ROUTE_DE = 'aeropuerto-malaga-marbella', 'de/flughafen-malaga-marbella'
 
 
 class Gate(unittest.TestCase):
@@ -166,6 +170,40 @@ class Gate(unittest.TestCase):
         self.edit('en/index.html', '<html lang="en">', '<html lang="es">')
         self.assertFails('lang="es", esperado "en"')
 
+    # --- páginas de trayecto ---
+    def test_route_pages_exist_in_every_language(self):
+        for d in build.DEST:
+            for lang in build.LANGS:
+                self.assertTrue(os.path.isfile(os.path.join(self.dir, build.route_path(lang, d).lstrip('/'), 'index.html')))
+
+    def test_route_not_linked_from_home(self):
+        self.edit('index.html', f'href="/{ROUTE_ES}/"', 'href="/#destinos"')
+        self.assertFails(f'/{ROUTE_ES}/: no está enlazada desde la portada /')
+
+    def test_route_missing_in_one_language(self):
+        os.remove(os.path.join(self.dir, ROUTE_DE, 'index.html'))
+        self.assertFails(f'/{ROUTE_DE}/, que no existe')
+
+    def test_route_lang(self):
+        self.edit(f'{ROUTE_DE}/index.html', '<html lang="de">', '<html lang="es">')
+        self.assertFails('lang="es", esperado "de"')
+
+    def test_route_faq_diverges(self):
+        self.edit(f'{ROUTE_ES}/index.html', '<summary>¿Dónde me espera', '<summary>¿Dónde me recoge')
+        self.assertFails('FAQPage no coinciden')
+
+    def test_route_without_time_is_a_hole(self):
+        """Sin minutos reales el trayecto no se publica: nunca se inventan."""
+        d = build.DEST[0]
+        saved, d['min'] = d['min'], None
+        out = tempfile.mkdtemp()
+        try:
+            build.build(out)
+            self.assertTrue(any('hueco sin rellenar: RUTA_MIJAS_PUEBLO_MIN' in e for e in check.run(out, domain='example.test')))
+        finally:
+            d['min'] = saved
+            shutil.rmtree(out)
+
 
 class TitularMirror(unittest.TestCase):
     """El titular es el mismo que el de Nautelia: si allí cambia el CIF, aquí debe cambiar también."""
@@ -205,6 +243,13 @@ class NoInventedData(unittest.TestCase):
                     txt = f.read()
                 gated = [q for q, a, needs in build.T[lang]['faq'] if needs]
                 self.assertEqual(len(gated), 3)
+                for q in gated:
+                    self.assertNotIn(q, txt)
+                d = build.DEST[0]
+                with open(os.path.join(out, build.route_path(lang, d).lstrip('/'), 'index.html'), encoding='utf-8') as f:
+                    txt = f.read()
+                gated = [q.format(name=d[lang][0]) for q, a, needs in build.T[lang]['route_faq'] if needs]
+                self.assertEqual(len(gated), 1)
                 for q in gated:
                     self.assertNotIn(q, txt)
             self.assertEqual(check.run(out, domain='example.test'), [])
