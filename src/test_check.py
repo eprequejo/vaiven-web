@@ -210,12 +210,16 @@ class Gate(unittest.TestCase):
 
     def test_route_price_is_everywhere(self):
         """El precio sale de un solo sitio: ficha, FAQ, description, JSON-LD y tarjeta de la portada."""
+        d = next(x for x in build.DEST if x['slug'] == 'marbella')  # la zona de ROUTE_ES
+        n = d['price']
         with open(os.path.join(self.dir, ROUTE_ES, 'index.html'), encoding='utf-8') as f:
             txt = f.read()
-        self.assertEqual(txt.count('desde 60 €') + txt.count('Desde 60 €'), 5)  # description ×3 (meta, og, JSON-LD), ficha, FAQ
-        self.assertIn('"minPrice":60', txt)
+        self.assertEqual(txt.count(f'desde {n} €') + txt.count(f'Desde {n} €'), 5)  # description ×3 (meta, og, JSON-LD), ficha, FAQ
+        self.assertIn(f'"minPrice":{n}', txt)
         with open(os.path.join(self.dir, 'index.html'), encoding='utf-8') as f:
-            self.assertEqual(f.read().count('Desde 60 €'), len(build.DEST))
+            home = f.read()
+        for x in build.DEST:
+            self.assertIn(f'Desde {x["price"]} €', home)
 
     # --- golf: la portada cuelga de la portada del sitio y los campos, de ella ---
     def test_golf_hub_not_linked_from_home(self):
