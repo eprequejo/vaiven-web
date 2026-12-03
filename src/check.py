@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import T, LANGS, golf_hub_path
+from content import T, LANGS, service_path
 # Portada de cada idioma (ruta → idioma): la lista vive en content.py
 HOMES = {T[l]['path']: l for l in LANGS}
 
@@ -270,7 +270,7 @@ def run(root, domain=None, allow_holes=False):
         return {urlparse(h).path for h in pages[src][1].links} if src in pages else set()
     for path in sorted(indexable - set(HOMES)):
         lang = page_lang(path)
-        home, hub = T[lang]['path'], golf_hub_path(lang)
+        home, hub = T[lang]['path'], service_path(lang, 'golf_hub')
         if path not in linked_from(home) and not (hub in linked_from(home) and path in linked_from(hub)):
             err(f'{path}: no está enlazada desde la portada {home}')
 

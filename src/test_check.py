@@ -13,7 +13,7 @@ for k, v in FAKE.items():
     setattr(config, k, v)
 import build, check  # build lee config al importarse: después de rellenarlo
 # Minutos, km y precio de prueba para zonas y campos (los reales los pone Estela en content.DEST y content.GOLF)
-for _d in build.DEST + build.GOLF:
+for _d in build.DEST + build.GOLF + build.TRIPS:
     _d['min'], _d['km'] = _d['min'] or 30, _d['km'] or 25
     if 'price' in _d:
         _d['price'] = _d['price'] or 60
@@ -167,9 +167,24 @@ class Gate(unittest.TestCase):
 
     # --- páginas de trayecto ---
     def test_place_pages_exist_in_every_language(self):
-        for d in build.DEST + build.GOLF:
+        for d in build.DEST + build.GOLF + build.TRIPS:
             for lang in build.LANGS:
                 self.assertTrue(os.path.isfile(os.path.join(self.dir, build.place_path(lang, d).lstrip('/'), 'index.html')))
+
+    def test_service_pages_exist_in_every_language(self):
+        for key in build.SERVICES:
+            for lang in build.LANGS:
+                self.assertTrue(os.path.isfile(os.path.join(self.dir, build.service_path(lang, key).lstrip('/'), 'index.html')))
+
+    def test_service_not_linked_from_home(self):
+        """Bodas se enlaza desde un chip y desde la tarjeta de Grupos: sin los dos enlaces, el gate cae."""
+        href = f'href="{build.service_path("es", "wed")}"'
+        with open(os.path.join(self.dir, 'index.html'), encoding='utf-8') as f:
+            n = f.read().count(href)
+        self.assertEqual(n, 2)
+        for _ in range(n):
+            self.edit('index.html', href, 'href="/#destinos"')
+        self.assertFails(f'{build.service_path("es", "wed")}: no está enlazada desde la portada /')
 
     def test_route_not_linked_from_home(self):
         self.edit('index.html', f'href="/{ROUTE_ES}/"', 'href="/#destinos"')

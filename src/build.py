@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import config as C
 import check
-from content import T, DEST, GOLF, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES, GOLF_HUB, golf_hub_path
+from content import T, DEST, GOLF, TRIPS, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES, service_path
 from legal import LEGAL
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'preview'
@@ -90,10 +90,15 @@ def faq_items(lang):
     return with_data(T[lang]['faq'], extra)
 
 
-# --- páginas de lugar: una por zona de DEST (traslado desde el aeropuerto) y por campo de GOLF, en cada idioma.
-#     Una sola plantilla: el tipo del lugar (d['kind']) elige sus textos en T (route_* o golf_*).
-KIND = {'route': {'items': DEST, 'hole': 'RUTA', 'offer': 0, 'place': 'Place'},
-        'golf': {'items': GOLF, 'hole': 'GOLF', 'offer': 3, 'place': 'GolfCourse'}}  # offer: índice en T[lang]['offers']
+# --- páginas de lugar: una por zona de DEST (traslado desde el aeropuerto), por campo de GOLF y por excursión
+#     de TRIPS, en cada idioma. Una sola plantilla: el tipo del lugar (d['kind']) elige sus textos en T.
+AIRPORT = {'@type': 'Airport', 'name': 'Aeropuerto de Málaga-Costa del Sol', 'iataCode': 'AGP'}
+# hole: prefijo del hueco · offer: índice en T[lang]['offers'] · place: tipo schema.org del lugar
+# origin/origin_ld: desde dónde se cuentan minutos y km (rótulo de la ficha y JSON-LD)
+KIND = {'route': {'items': DEST, 'hole': 'RUTA', 'offer': 0, 'place': 'Place', 'origin': 'AGP', 'origin_ld': AIRPORT},
+        'golf': {'items': GOLF, 'hole': 'GOLF', 'offer': 3, 'place': 'GolfCourse', 'origin': 'AGP', 'origin_ld': AIRPORT},
+        'trip': {'items': TRIPS, 'hole': 'EXCURSION', 'offer': 4, 'place': 'City', 'origin': 'Málaga',
+                 'origin_ld': {'@type': 'City', 'name': 'Málaga'}}}
 
 def tk(lang, d, key):
     return T[lang][f"{d['kind']}_{key}"]
@@ -106,7 +111,7 @@ def place_alternates(d):
 
 def place_parents(lang, d):
     """Migas entre el inicio y el lugar: los campos cuelgan de la portada de golf."""
-    return [(T[lang]['golf_hub_name'], golf_hub_path(lang))] if d['kind'] == 'golf' else []
+    return [(T[lang]['golf_hub_name'], service_path(lang, 'golf_hub'))] if d['kind'] == 'golf' else []
 
 def place_val(d, key):
     """Minutos, km o precio del lugar. Sin dato, hueco visible (como los de config): prod no publica."""
@@ -119,8 +124,15 @@ def place_price(lang, d):
     """«desde 65 €»: el mismo texto en la ficha, la FAQ, la tarjeta de la portada y la description."""
     return T[lang]['price_from'].format(price=place_val(d, 'price'))
 
+def place_dur(d):
+    """«30 min» o, desde hora y media, «1 h 30 min» (las excursiones)."""
+    m = d['min']
+    if m is None or m < 90:
+        return f"{place_val(d, 'min')} min"
+    return f'{m // 60} h' + (f' {m % 60} min' if m % 60 else '')
+
 def place_extra(lang, d):
-    x = {'name': d[lang][0], 'min': place_val(d, 'min'), 'km': place_val(d, 'km'),
+    x = {'name': d[lang][0], 'min': place_val(d, 'min'), 'km': place_val(d, 'km'), 'dur': place_dur(d),
          'included': included_text(lang), 'pax': C.MAX_PAX}
     if 'price' in d:
         x['price'] = place_price(lang, d)
@@ -141,8 +153,16 @@ def place_desc(lang, d):
 
 
 def link(lang, target):
-    """A dónde lleva un chip o una tarjeta: a la portada de golf o a WhatsApp con su mensaje."""
-    return golf_hub_path(lang) if target is GOLF_HUB else wa(target)
+    """A dónde lleva un chip o una tarjeta: a WhatsApp con su mensaje o, si es content.page(clave),
+    a esa página: de servicio ('golf_hub') o de lugar ('trip:ronda')."""
+    if isinstance(target, str):
+        return wa(target)
+    key = target[1]
+    if ':' not in key:
+        return service_path(lang, key)
+    kind, slug = key.split(':')
+    return place_path(lang, next(d for d in KIND[kind]['items'] if d['slug'] == slug))
+
 
 def wa(text):
     return esc(f'https://wa.me/{val("PHONE")}?text={quote(text)}')
@@ -380,8 +400,6 @@ def facts(lang):
 
 
 # --- JSON-LD --------------------------------------------------------------------------------
-AIRPORT = {'@type': 'Airport', 'name': 'Aeropuerto de Málaga-Costa del Sol', 'iataCode': 'AGP'}
-
 def ld_faq(url, lang, items):
     """FAQPage con la misma lista que las FAQ visibles (faq_html): no pueden divergir."""
     return {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': lang, 'isPartOf': {'@id': url + '#webpage'}, 'mainEntity': [
@@ -408,7 +426,7 @@ def ld_place(lang, d):
     k = KIND[d['kind']]
     name = d[lang][0]
     return ld_page(lang, place_path(lang, d), place_title(lang, d), place_desc(lang, d), tk(lang, d, 'h1').format(name=name),
-                   k['offer'], [AIRPORT, {'@type': k['place'], 'name': name}], place_parents(lang, d),
+                   k['offer'], [k['origin_ld'], {'@type': k['place'], 'name': name}], place_parents(lang, d),
                    place_faq_items(lang, d), d.get('price'))
 
 def ld_home(lang):
@@ -608,10 +626,10 @@ def place_page(lang, d):
     out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
 
     rows = [('price', cap(x['price']))] if 'price' in x else []
-    rows += [('time', t['route_time'].format(min=x['min'])), ('dist', f"{x['km']} km")]
+    rows += [('time', t['route_time'].format(dur=x['dur'])), ('dist', f"{x['km']} km")]
     if C.INCLUDED:
         rows.append(('incl', cap(included_text(lang))))
-    box = facts_box(f'AGP → {name}', rows + booking_rows(t), {**t['facts'], **t['route_facts']})
+    box = facts_box(f"{KIND[d['kind']]['origin']} → {name}", rows + booking_rows(t), {**t['facts'], **t['route_facts']})
     out += service_hero(lang, place_parents(lang, d), name, tk(lang, d, 'eyebrow'), h1, tk(lang, d, 'lead').format(name=name), msg, box)
     out += f'''<section class="section">
 <div class="wrap">
@@ -632,28 +650,12 @@ def place_page(lang, d):
     return out + cta_section(lang, msg) + '</main>\n' + footer(lang)
 
 
-# --- portada de golf: el paquete para grupos y los campos (cada uno con su página de lugar) --------
-def golf_hub_faq_items(lang):
-    return with_data(T[lang]['golf_hub_faq'], {'pax': C.MAX_PAX, 'courses': and_list([g[lang][0] for g in GOLF], lang)})
-
-def golf_hub(lang):
+# --- páginas de servicio: golf (con sus campos), puerto, estación, bodas y chófer por horas -------------
+#     Una sola plantilla; cada servicio pone sus textos en T con su prefijo (golf_hub_*, port_*…).
+def golf_extra(lang):
+    """Lo que solo tiene la portada de golf: los campos (cada uno con su página de lugar) y la temporada."""
     t = T[lang]
-    path, alternates, faq, msg = golf_hub_path(lang), alts(golf_hub_path), golf_hub_faq_items(lang), t['golf_wa_group']
-    area = [AIRPORT, {'@type': 'AdministrativeArea', 'name': 'Costa del Sol'}]
-    out = head(lang, t['golf_hub_title'], t['golf_hub_desc'], path, alternates=alternates, og=True,
-               ld=ld_page(lang, path, t['golf_hub_title'], t['golf_hub_desc'], t['golf_hub_h1'], KIND['golf']['offer'], area, [], faq))
-    out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
-    rows = [('incl', cap(included_text(lang)))] if C.INCLUDED else []
-    box = facts_box(t['golf_hub_box'], rows + booking_rows(t), {**t['facts'], **t['route_facts']})
-    out += service_hero(lang, [], t['golf_hub_name'], t['golf_hub_eyebrow'], t['golf_hub_h1'], t['golf_hub_lead'], msg, box)
-    example = f'<p class="group-example">{t["golf_pack_example"].format(pax=C.MAX_PAX)}</p>\n' if C.MAX_PAX else ''
-    out += f'''<section class="section">
-<div class="wrap">
-<div class="section-head"><h2>{t['golf_pack_h2']}</h2><p class="lead">{t['golf_pack_lead']}</p></div>
-{example}<div class="grid-3">{steps_html(t['golf_pack'])}</div>
-</div>
-</section>
-<section class="section sand">
+    return f'''<section class="section sand">
 <div class="wrap">
 <div class="section-head"><h2>{t['golf_courses_h2']}</h2><p class="lead">{t['golf_courses_lead']}</p></div>
 <div class="grid-4">
@@ -666,7 +668,41 @@ def golf_hub(lang):
 </div>
 </section>
 '''
-    return out + faq_section(t, faq) + cta_section(lang, msg) + '</main>\n' + footer(lang)
+
+# offer: índice en T[lang]['offers'] · example: clave de la frase destacada (necesita MAX_PAX) · extra: secciones propias
+SERVICES = {'golf_hub': {'offer': 3, 'example': 'golf_pack_example', 'extra': golf_extra},
+            'port': {'offer': 0}, 'station': {'offer': 0}, 'wed': {'offer': 1}, 'hourly': {'offer': 4}}
+
+def service_faq_items(lang, key):
+    """FAQ de un servicio. {mc_*}: el traslado aeropuerto – Málaga centro (puerto y estación están ahí)."""
+    mc = next(d for d in DEST if d['slug'] == 'malaga-centro')
+    n, cars = group_example()
+    extra = {'pax': C.MAX_PAX, 'included': included_text(lang), 'group_n': n, 'group_cars': cars,
+             'courses': and_list([g[lang][0] for g in GOLF], lang),
+             'mc_min': place_val(mc, 'min'), 'mc_km': place_val(mc, 'km'), 'mc_price': place_price(lang, mc)}
+    return with_data(T[lang][f'{key}_faq'], extra)
+
+def service_page(lang, key):
+    t, sv = T[lang], SERVICES[key]
+    tx = lambda k: t[f'{key}_{k}']
+    path, alternates, faq = service_path(lang, key), alts(lambda l: service_path(l, key)), service_faq_items(lang, key)
+    area = [AIRPORT, {'@type': 'AdministrativeArea', 'name': 'Costa del Sol'}]
+    out = head(lang, tx('title'), tx('desc'), path, alternates=alternates, og=True,
+               ld=ld_page(lang, path, tx('title'), tx('desc'), tx('h1'), sv['offer'], area, [], faq))
+    out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
+    rows = [('incl', cap(included_text(lang)))] if C.INCLUDED else []
+    box = facts_box(tx('box'), rows + booking_rows(t), {**t['facts'], **t['route_facts']})
+    out += service_hero(lang, [], tx('name'), tx('eyebrow'), tx('h1'), tx('lead'), tx('wa'), box)
+    example = f'<p class="group-example">{t[sv["example"]].format(pax=C.MAX_PAX)}</p>\n' if sv.get('example') and C.MAX_PAX else ''
+    out += f'''<section class="section">
+<div class="wrap">
+<div class="section-head"><h2>{tx('pack_h2')}</h2><p class="lead">{tx('pack_lead')}</p></div>
+{example}<div class="grid-3">{steps_html(tx('pack'))}</div>
+</div>
+</section>
+'''
+    out += sv['extra'](lang) if sv.get('extra') else ''
+    return out + faq_section(t, faq) + cta_section(lang, tx('wa')) + '</main>\n' + footer(lang)
 
 
 # --- páginas legales (solo ES, noindex) y 404 --------------------------------------------
@@ -707,8 +743,9 @@ def indexable_pages():
     pages = [(T[l]['path'], ALTERNATES, lambda l=l: home(l)) for l in LANGS]
     for d in DEST:
         pages += [(place_path(l, d), place_alternates(d), lambda l=l, d=d: place_page(l, d)) for l in LANGS]
-    pages += [(golf_hub_path(l), alts(golf_hub_path), lambda l=l: golf_hub(l)) for l in LANGS]
-    for d in GOLF:
+    for key in SERVICES:
+        pages += [(service_path(l, key), alts(lambda l, key=key: service_path(l, key)), lambda l=l, key=key: service_page(l, key)) for l in LANGS]
+    for d in GOLF + TRIPS:
         pages += [(place_path(l, d), place_alternates(d), lambda l=l, d=d: place_page(l, d)) for l in LANGS]
     return pages
 

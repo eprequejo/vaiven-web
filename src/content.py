@@ -6,8 +6,10 @@ Lo que es igual en los dos idiomas (minutos de trayecto, slugs) va una sola vez 
 """
 from config import BRAND
 
-# Destino de un chip o tarjeta que no abre WhatsApp sino la portada de golf (build.link)
-GOLF_HUB = object()
+def page(key):
+    """Destino de un chip o tarjeta que no abre WhatsApp sino una página propia (build.link):
+    una página de servicio ('golf_hub', 'port'…) o un lugar ('trip:ronda')."""
+    return ('page', key)
 
 T = {
 'es': {
@@ -74,7 +76,7 @@ T = {
     'route_lead': '{brand} te recoge en llegadas del aeropuerto de Málaga y te lleva hasta la puerta de tu alojamiento en {name}. Precio cerrado por coche, por escrito antes de confirmar, y pagas al llegar.',
     'route_facts': {'price': 'Precio por coche', 'time': 'Duración aprox.', 'dist': 'Distancia', 'incl': 'Incluye'},
     'price_from': 'desde {price} €',
-    'route_time': 'Unos {min} min',
+    'route_time': 'Unos {dur}',  # {dur}: «30 min» o «1 h 30 min»
     'route_zones_h2': 'Dónde te dejamos en {name}',
     'route_faq': [
         ('¿Cuánto se tarda del aeropuerto de Málaga a {name}?', 'Unos {min} minutos en coche, para unos {km} km, con tráfico normal. En hora punta o en pleno verano puede tardarse algo más, pero el precio cerrado que te damos por WhatsApp no cambia por el tráfico: al llegar a {name} pagas exactamente lo acordado.', []),
@@ -94,10 +96,10 @@ T = {
     'golf_hub_h1': 'Traslados de golf en la Costa del Sol',
     'golf_hub_lead': 'Aeropuerto, hotel y campo, todos los días que juguéis. {brand} lleva a tu grupo y sus bolsas con un solo WhatsApp y un precio cerrado para toda la estancia, por escrito antes de confirmar.',
     'golf_hub_box': 'Golf con {brand}',
-    'golf_pack_h2': 'El paquete de traslados para tu grupo de golf',
-    'golf_pack_lead': 'Nos dices vuelos, alojamiento, campos y horas de salida, y te mandamos un precio cerrado por todos los traslados. Si sois más, mandamos varios coches a la vez.',
+    'golf_hub_pack_h2': 'El paquete de traslados para tu grupo de golf',
+    'golf_hub_pack_lead': 'Nos dices vuelos, alojamiento, campos y horas de salida, y te mandamos un precio cerrado por todos los traslados. Si sois más, mandamos varios coches a la vez.',
     'golf_pack_example': '<strong>{pax} jugadores</strong> → aeropuerto, hotel y campo, <strong>todos los días</strong>',
-    'golf_pack': [
+    'golf_hub_pack': [
         ('Aeropuerto → hotel', 'Os esperamos en llegadas del aeropuerto de Málaga y os llevamos al hotel o a la villa con las bolsas.'),
         ('Hotel ↔ campo, cada día', 'Os dejamos en la casa club con tiempo para vuestra hora de salida y os recogemos al terminar la vuelta.'),
         ('Hotel → aeropuerto', 'El último día os recogemos en la puerta, a la hora calculada según vuestro vuelo.'),
@@ -111,7 +113,7 @@ T = {
         ('¿Caben las bolsas de golf en el coche?', 'Dinos por WhatsApp cuántos jugadores y cuántas bolsas sois y te proponemos la mejor opción. En cada coche viajan hasta {pax} personas; si con las bolsas hace falta más espacio, mandamos más de un coche a la vez para que el grupo llegue junto al campo, siempre con el precio cerrado antes de confirmar.', ['MAX_PAX']),
         ('¿A qué campos de golf lleváis?', 'A cualquiera de la Costa del Sol. Entre los más pedidos están {courses}. Si jugáis en otro campo, o en varios durante la misma semana, dinos cuáles y las horas de salida y lo organizamos todo en el mismo chat de WhatsApp.', []),
     ],
-    'golf_wa_group': 'Hola, somos un grupo de golf y queremos un traslado',
+    'golf_hub_wa': 'Hola, somos un grupo de golf y queremos un traslado',
     'golf_card': 'Traslado a este campo →',
     'golf_slug': 'traslado-golf-{slug}',
     'golf_title': 'Traslado a {name} desde Málaga · {brand}',
@@ -126,6 +128,107 @@ T = {
         ('¿Caben las bolsas de golf para ir a {name}?', 'Dinos por WhatsApp cuántos jugadores y cuántas bolsas sois y te proponemos la mejor opción para ir a {name}. En cada coche viajan hasta {pax} personas; si con las bolsas hace falta más espacio, mandamos más de un coche a la vez, siempre con el precio cerrado antes de confirmar.', ['MAX_PAX']),
     ],
     'golf_more_h2': 'Otros campos de golf',
+    # --- excursiones: una página por destino de content.TRIPS (trip_*, misma plantilla que route_* y golf_*)
+    'trip_slug': 'excursion-{slug}',
+    'trip_title': 'Excursión a {name} desde Málaga · {brand}',
+    'trip_desc': 'Excursión privada a {name} desde Málaga y la Costa del Sol: coche con conductor, ida y vuelta en el día y precio cerrado por WhatsApp.',
+    'trip_eyebrow': 'Excursión privada con conductor',
+    'trip_h1': 'Excursión a {name} desde Málaga y la Costa del Sol',
+    'trip_lead': '{brand} te recoge en tu alojamiento, te lleva a {name} y te trae de vuelta el mismo día, a tu ritmo y sin conducir. Precio cerrado por coche, por escrito antes de confirmar.',
+    'trip_zones_h2': 'Un día en {name}',
+    'trip_faq': [
+        ('¿Cuánto se tarda de Málaga a {name}?', 'Unos {dur} en coche desde Málaga, para unos {km} km, con tráfico normal. Desde otros puntos de la Costa del Sol cambia un poco: dinos dónde te alojas y te decimos la hora de salida que te conviene para aprovechar el día en {name}.', []),
+        ('¿El conductor nos espera en {name} y nos trae de vuelta?', 'Sí. La excursión incluye la ida, el tiempo que queráis pasar en {name} y la vuelta a vuestro alojamiento el mismo día. Dinos por WhatsApp a qué hora queréis salir y volver y te damos un precio cerrado por todo antes de confirmar.', []),
+        ('¿Cuánto cuesta la excursión a {name}?', 'Es un precio cerrado por coche, no por persona, que te damos por escrito por WhatsApp según el punto de recogida y las horas que queráis pasar en {name}. Caben hasta {pax} personas por coche y, si sois más, mandamos varios coches a la vez. Pagas al terminar, en efectivo, con tarjeta o por Bizum.', ['MAX_PAX']),
+    ],
+    'trip_more_h2': 'Otras excursiones',
+    'trip_wa': 'Hola, quiero hacer una excursión a {to}',
+    # --- páginas de servicio (build.service_page): mismas claves con el prefijo de cada una, como golf_hub_*
+    'port_slug': 'traslado-puerto-cruceros-malaga',
+    'port_name': 'Puerto de cruceros',
+    'port_title': 'Traslados al puerto de cruceros de Málaga · {brand}',
+    'port_desc': 'Traslado privado entre el puerto de cruceros de Málaga, el aeropuerto y tu hotel en la Costa del Sol. Precio cerrado por WhatsApp y pago al llegar.',
+    'port_eyebrow': 'Traslado privado · Puerto de Málaga',
+    'port_h1': 'Traslados al puerto de cruceros de Málaga',
+    'port_lead': '{brand} te lleva al puerto de Málaga para embarcar y te recoge al desembarcar, hacia el aeropuerto, tu hotel o cualquier punto de la Costa del Sol. Precio cerrado por coche, por escrito antes de confirmar.',
+    'port_box': 'Puerto de Málaga con {brand}',
+    'port_pack_h2': 'Traslados desde y hasta el puerto',
+    'port_pack_lead': 'Dinos el barco, la hora de llegada o de embarque y a dónde vas, y te damos el precio cerrado.',
+    'port_pack': [
+        ('Aeropuerto ↔ puerto', 'Del avión al barco o del barco al avión, con la hora calculada según tu vuelo y tu embarque.'),
+        ('Puerto → hotel', 'Te recogemos al desembarcar y te llevamos a tu hotel o apartamento en Málaga o en la Costa del Sol.'),
+        ('Escala de unas horas', 'Si tu crucero para en Málaga unas horas, te llevamos a donde quieras y te devolvemos al puerto antes de la hora de embarque.'),
+    ],
+    # {mc_*}: minutos, km y precio del traslado aeropuerto – Málaga centro (DEST), donde está el puerto
+    'port_faq': [
+        ('¿Cuánto se tarda del aeropuerto de Málaga al puerto de cruceros?', 'Unos {mc_min} minutos en coche, para unos {mc_km} km, con tráfico normal. Para embarcar conviene salir con margen: dinos la hora límite de tu naviera y calculamos la recogida. El precio cerrado que te damos por WhatsApp no cambia por el tráfico.', []),
+        ('¿Cuánto cuesta el traslado del aeropuerto al puerto de Málaga?', 'El traslado entre el aeropuerto y el centro de Málaga, donde está el puerto, cuesta {mc_price} por coche, no por persona. Es un precio cerrado que te confirmamos por escrito por WhatsApp antes de reservar, e incluye {included}. Caben hasta {pax} personas por coche con su equipaje.', ['INCLUDED', 'MAX_PAX']),
+        ('¿Dónde me recoge el conductor en el puerto de Málaga?', 'A la salida de tu terminal de cruceros. Al confirmar la reserva por WhatsApp te mandamos el nombre del conductor, el coche y la matrícula para que os encontréis sin problema, y si el barco atraca antes o después de lo previsto nos avisas por el mismo chat.', []),
+    ],
+    'port_wa': 'Hola, quiero un traslado desde o hasta el puerto de cruceros de Málaga',
+    'station_slug': 'traslado-estacion-maria-zambrano',
+    'station_name': 'Estación María Zambrano',
+    'station_title': 'Traslados a la estación María Zambrano · {brand}',
+    'station_desc': 'Traslado privado entre la estación de tren Málaga María Zambrano, el aeropuerto y tu hotel en la Costa del Sol. Precio cerrado por WhatsApp.',
+    'station_eyebrow': 'Traslado privado · Estación de Málaga',
+    'station_h1': 'Traslados a la estación Málaga María Zambrano',
+    'station_lead': '{brand} te recoge cuando llega tu tren a Málaga María Zambrano y te lleva a tu hotel, al aeropuerto o a cualquier punto de la Costa del Sol, y te deja en la estación a tiempo para tu salida. Precio cerrado por coche, por escrito antes de confirmar.',
+    'station_box': 'María Zambrano con {brand}',
+    'station_pack_h2': 'Traslados desde y hasta la estación',
+    'station_pack_lead': 'Dinos tu tren, la hora y a dónde vas, y te damos el precio cerrado.',
+    'station_pack': [
+        ('Estación → Costa del Sol', 'Del tren a tu hotel o apartamento en Marbella, Fuengirola, Mijas o donde te alojes, sin transbordos.'),
+        ('Estación ↔ aeropuerto', 'Para enlazar tren y avión, con la hora calculada según tu salida.'),
+        ('Hotel → estación', 'Te recogemos en la puerta y te dejamos en la estación con tiempo para tu tren.'),
+    ],
+    'station_faq': [
+        ('¿Dónde me espera el conductor en María Zambrano?', 'En la estación, en el punto que acordemos por WhatsApp. Al confirmar la reserva te mandamos el nombre del conductor, el coche y la matrícula para que os encontréis sin problema, y si tu tren llega con retraso nos avisas por el mismo chat y ajustamos la recogida.', []),
+        ('¿Cuánto cuesta el traslado de María Zambrano a la Costa del Sol?', 'Depende del destino: te damos un precio cerrado por coche, no por persona, por escrito por WhatsApp antes de confirmar. Incluye {included}. Caben hasta {pax} personas por coche con su equipaje y, si sois más, mandamos varios coches a la vez. Pagas al llegar, en efectivo, con tarjeta o por Bizum.', ['INCLUDED', 'MAX_PAX']),
+        ('¿Lleváis de la estación María Zambrano al aeropuerto de Málaga?', 'Sí. Es un trayecto corto dentro de Málaga, y también lo hacemos al revés, del aeropuerto a la estación. Dinos la hora de tu tren o de tu vuelo y calculamos la recogida con margen; el precio es cerrado y lo tienes por escrito antes de confirmar.', []),
+    ],
+    'station_wa': 'Hola, quiero un traslado desde o hasta la estación María Zambrano',
+    'wed_slug': 'traslados-bodas-malaga',
+    'wed_name': 'Bodas',
+    'wed_title': 'Traslados para bodas en Málaga y Costa del Sol · {brand}',
+    'wed_desc': 'Traslados de invitados para bodas en Málaga y la Costa del Sol: varios coches coordinados, también de madrugada. Un WhatsApp y un precio cerrado.',
+    'wed_eyebrow': 'Traslados para bodas · Málaga y Costa del Sol',
+    'wed_h1': 'Traslados para bodas en Málaga y la Costa del Sol',
+    'wed_lead': 'Llevamos a los invitados del hotel a la ceremonia, al banquete y de vuelta, con varios coches coordinados a la misma hora. Un solo WhatsApp, un solo trato y un precio cerrado para toda la boda, por escrito antes de confirmar.',
+    'wed_box': 'Bodas con {brand}',
+    'wed_pack_h2': 'Los traslados de una boda',
+    'wed_pack_lead': 'Nos dices la fecha, los lugares, los horarios y cuántos invitados son, y te mandamos un precio cerrado por todo.',
+    'wed_pack': [
+        ('Del hotel a la ceremonia', 'Recogemos a los invitados en sus hoteles y los dejamos a tiempo, repartidos en varios coches.'),
+        ('De la ceremonia al banquete', 'Si son dos sitios distintos, movemos a todo el grupo a la vez.'),
+        ('La vuelta, de madrugada', 'Nadie tiene que conducir: llevamos a cada uno a su hotel cuando acaba la fiesta.'),
+    ],
+    'wed_faq': [
+        ('¿Cuántos invitados podéis llevar a una boda?', 'Mandamos varios coches coordinados a la misma hora. En cada coche viajan hasta {pax} personas, así que {group_n} invitados son {group_cars} coches. Dinos cuántos sois y desde qué hoteles salen y te decimos cómo lo organizamos, con los coches y los horarios en un solo chat de WhatsApp.', ['MAX_PAX']),
+        ('¿Hacéis la vuelta de la boda de madrugada?', 'Sí. Recogemos a los invitados cuando termina la fiesta y llevamos a cada uno a su hotel, para que nadie tenga que conducir. El precio cerrado que te damos por escrito por WhatsApp antes de confirmar incluye {included}.', ['INCLUDED']),
+        ('¿Con cuánta antelación hay que reservar los traslados de una boda?', 'Cuanto antes, mejor: una boda necesita varios coches a horas fijas. Escríbenos por WhatsApp con la fecha, los lugares de la ceremonia y del banquete, los hoteles de los invitados y los horarios, y te mandamos un precio cerrado por todos los traslados.', []),
+    ],
+    'wed_wa': 'Hola, quiero presupuesto para traslados de invitados de una boda',
+    'hourly_slug': 'chofer-por-horas-malaga',
+    'hourly_name': 'Chófer por horas',
+    'hourly_title': 'Chófer por horas en Málaga y Costa del Sol · {brand}',
+    'hourly_desc': 'Chófer privado por horas en Málaga y la Costa del Sol: te lleva, te espera y te vuelve a llevar. Precio cerrado por WhatsApp antes de confirmar.',
+    'hourly_eyebrow': 'Chófer privado · Málaga y Costa del Sol',
+    'hourly_h1': 'Chófer por horas en Málaga y la Costa del Sol',
+    'hourly_lead': 'Un conductor y un coche a tu disposición el tiempo que necesites: te lleva, te espera y te vuelve a llevar. Precio cerrado por las horas y el recorrido, por escrito antes de confirmar.',
+    'hourly_box': 'Chófer por horas con {brand}',
+    'hourly_pack_h2': 'Para qué se pide un chófer por horas',
+    'hourly_pack_lead': 'Dinos el día, las horas y el plan, aunque no esté cerrado del todo, y te damos el precio.',
+    'hourly_pack': [
+        ('Reuniones y trabajo', 'Varias visitas en un día sin pensar en aparcar ni en pedir un coche cada vez.'),
+        ('Cenas y salidas de noche', 'Te llevamos, te esperamos y volvemos cuando quieras, sin que nadie tenga que conducir.'),
+        ('Compras, visitas y recados', 'Un día por Marbella, Málaga o los pueblos, con paradas donde tú digas.'),
+    ],
+    'hourly_faq': [
+        ('¿Cómo funciona el chófer por horas?', 'Reservas un coche con conductor para las horas que necesites y decides tú las paradas: te lleva, te espera y te vuelve a llevar. {brand} trabaja desde Mijas por toda la Costa del Sol, y el precio es cerrado, por escrito por WhatsApp antes de confirmar.', []),
+        ('¿Cuánto cuesta un chófer por horas en Málaga?', 'Depende de las horas y del recorrido. Dinos por WhatsApp el día, cuánto tiempo necesitas y por dónde te vas a mover, y te damos un precio cerrado por coche, no por persona, antes de confirmar. Caben hasta {pax} personas y pagas al terminar, en efectivo, con tarjeta o por Bizum.', ['MAX_PAX']),
+        ('¿Puede el conductor esperarme mientras ceno o hago una visita?', 'Sí, para eso es el servicio por horas: el conductor te deja en la puerta, te espera y sale cuando tú quieras. Si solo necesitas la ida y la vuelta a una hora fija, dínoslo por WhatsApp y te decimos qué te conviene más.', []),
+    ],
+    'hourly_wa': 'Hola, quiero un conductor por horas',
     'golf_wa': 'Hola, somos un grupo de golf y queremos un traslado a {to}',
     # Sección «¿Sois un grupo?». Los tipos (título, para la FAQ, texto, mensaje de WhatsApp) alimentan la sección y la FAQ.
     'groups_eyebrow': 'Grupos',
@@ -134,18 +237,22 @@ T = {
     'groups_example': '<strong>{n} personas</strong> → <strong>{cars} coches</strong>, a la misma hora',
     'and_word': 'y',
     'group_types': [
-        ('Bodas e invitados', 'bodas e invitados', 'Del hotel al banquete y de vuelta, con los invitados repartidos en varios coches.', 'Hola, quiero presupuesto para traslados de invitados de una boda'),
-        ('Golf', 'grupos de golf', 'Jugadores y bolsas al campo y de vuelta al hotel, todos a la vez.', GOLF_HUB),
+        ('Bodas e invitados', 'bodas e invitados', 'Del hotel al banquete y de vuelta, con los invitados repartidos en varios coches.', page('wed')),
+        ('Golf', 'grupos de golf', 'Jugadores y bolsas al campo y de vuelta al hotel, todos a la vez.', page('golf_hub')),
         ('Despedidas y fiestas', 'despedidas y fiestas', 'Ida y vuelta de noche, sin que nadie tenga que conducir.', 'Hola, queremos traslados para una despedida'),
         ('Empresas y eventos', 'empresas o eventos', 'Equipos que llegan al aeropuerto, congresos y cenas de empresa.', 'Hola, queremos traslados para un evento de empresa'),
     ],
     'chips': [
         ('Aeropuerto de Málaga', 'Hola, quiero un traslado desde o hasta el aeropuerto de Málaga'),
-        ('Puerto y estación María Zambrano', 'Hola, necesito un traslado desde el puerto o la estación de Málaga'),
-        ('Bodas y eventos', 'Hola, quiero presupuesto para traslados de una boda o evento'),
-        ('Golf', GOLF_HUB),
-        ('Ronda, Granada, Sevilla, Gibraltar', 'Hola, quiero hacer una excursión'),
-        ('Chófer por horas', 'Hola, quiero un conductor por horas'),
+        ('Puerto de cruceros', page('port')),
+        ('Estación María Zambrano', page('station')),
+        ('Bodas', page('wed')),
+        ('Golf', page('golf_hub')),
+        ('Excursión a Ronda', page('trip:ronda')),
+        ('Excursión a Granada', page('trip:granada')),
+        ('Excursión a Sevilla', page('trip:sevilla')),
+        ('Excursión a Gibraltar', page('trip:gibraltar')),
+        ('Chófer por horas', page('hourly')),
         ('Hoteles, apartamentos y empresas', 'Hola, gestiono alojamientos y necesito traslados recurrentes'),
     ],
     'team_eyebrow': 'Quiénes somos',
@@ -253,7 +360,7 @@ T = {
     'route_lead': '{brand} meets you at arrivals at Málaga Airport and drives you to the door of your accommodation in {name}. Fixed price per car, in writing before you confirm, and you pay when you arrive.',
     'route_facts': {'price': 'Price per car', 'time': 'Approx. time', 'dist': 'Distance', 'incl': 'Included'},
     'price_from': 'from €{price}',
-    'route_time': 'About {min} min',
+    'route_time': 'About {dur}',
     'route_zones_h2': 'Where we drop you off in {name}',
     'route_faq': [
         ('How long does it take from Málaga Airport to {name}?', 'About {min} minutes by car, roughly {km} km, in normal traffic. At rush hour or in high summer it can take a little longer, but the fixed price we give you on WhatsApp does not change with traffic: you pay exactly what we agreed when you arrive in {name}.', []),
@@ -272,10 +379,10 @@ T = {
     'golf_hub_h1': 'Golf transfers on the Costa del Sol',
     'golf_hub_lead': 'Airport, hotel and course, every day you play. {brand} drives your group and your bags with one WhatsApp chat and one fixed price for the whole stay, in writing before you confirm.',
     'golf_hub_box': 'Golf with {brand}',
-    'golf_pack_h2': 'The transfer package for your golf group',
-    'golf_pack_lead': 'Tell us your flights, accommodation, courses and tee times, and we send you one fixed price for all the transfers. If there are more of you, we send several cars at the same time.',
+    'golf_hub_pack_h2': 'The transfer package for your golf group',
+    'golf_hub_pack_lead': 'Tell us your flights, accommodation, courses and tee times, and we send you one fixed price for all the transfers. If there are more of you, we send several cars at the same time.',
     'golf_pack_example': '<strong>{pax} players</strong> → airport, hotel and course, <strong>every day</strong>',
-    'golf_pack': [
+    'golf_hub_pack': [
         ('Airport → hotel', 'We meet you at arrivals at Málaga Airport and drive you to your hotel or villa with your bags.'),
         ('Hotel ↔ course, every day', 'We drop you at the clubhouse in good time for your tee time and pick you up when you finish your round.'),
         ('Hotel → airport', 'On the last day we pick you up at the door, at a time worked out from your flight.'),
@@ -289,7 +396,7 @@ T = {
         ('Do golf bags fit in the car?', 'Tell us on WhatsApp how many players and how many bags you are, and we will suggest the best option. Each car takes up to {pax} people; if the bags need more room, we send more than one car at the same time so the group arrives at the course together, always with a fixed price before you confirm.', ['MAX_PAX']),
         ('Which golf courses do you drive to?', 'Any course on the Costa del Sol. Among the most requested are {courses}. If you are playing somewhere else, or at several courses in the same week, tell us which ones and your tee times and we arrange everything in the same WhatsApp chat.', []),
     ],
-    'golf_wa_group': 'Hi, we are a golf group and would like a transfer',
+    'golf_hub_wa': 'Hi, we are a golf group and would like a transfer',
     'golf_card': 'Transfer to this course →',
     'golf_slug': 'golf-transfer-{slug}',
     'golf_title': 'Málaga Airport to {name} Transfer · {brand}',
@@ -304,6 +411,104 @@ T = {
         ('Do golf bags fit on the way to {name}?', 'Tell us on WhatsApp how many players and how many bags you are, and we will suggest the best option for getting to {name}. Each car takes up to {pax} people; if the bags need more room, we send more than one car at the same time, always with a fixed price before you confirm.', ['MAX_PAX']),
     ],
     'golf_more_h2': 'Other golf courses',
+    'trip_slug': 'day-trip-{slug}',
+    'trip_title': 'Day Trip to {name} from Málaga · {brand}',
+    'trip_desc': 'Private day trip to {name} from Málaga and the Costa del Sol: car with driver, there and back the same day, fixed price on WhatsApp.',
+    'trip_eyebrow': 'Private day trip with driver',
+    'trip_h1': 'Day trip to {name} from Málaga and the Costa del Sol',
+    'trip_lead': '{brand} picks you up at your accommodation, drives you to {name} and brings you back the same day, at your own pace and without driving. Fixed price per car, in writing before you confirm.',
+    'trip_zones_h2': 'A day in {name}',
+    'trip_faq': [
+        ('How long does it take from Málaga to {name}?', 'About {dur} by car from Málaga, roughly {km} km, in normal traffic. From other places on the Costa del Sol it changes a little: tell us where you are staying and we will suggest the best time to set off to make the most of your day in {name}.', []),
+        ('Does the driver wait for us in {name} and bring us back?', 'Yes. The day trip includes the drive there, the time you want to spend in {name} and the drive back to your accommodation the same day. Tell us on WhatsApp what time you would like to leave and return, and we give you one fixed price for everything before you confirm.', []),
+        ('How much is a day trip to {name}?', 'It is a fixed price per car, not per person, which we give you in writing on WhatsApp based on your pickup point and the hours you want to spend in {name}. Up to {pax} people fit in each car, and if there are more of you, we send several cars at once. You pay at the end, in cash, by card or with Bizum.', ['MAX_PAX']),
+    ],
+    'trip_more_h2': 'Other day trips',
+    'trip_wa': 'Hi, I would like to book a day trip to {to}',
+    'port_slug': 'malaga-cruise-port-transfers',
+    'port_name': 'Cruise port',
+    'port_title': 'Málaga Cruise Port Transfers · {brand}',
+    'port_desc': 'Private transfers between Málaga cruise port, the airport and your hotel on the Costa del Sol. Fixed price on WhatsApp, pay on arrival.',
+    'port_eyebrow': 'Private transfer · Port of Málaga',
+    'port_h1': 'Málaga cruise port transfers',
+    'port_lead': '{brand} drives you to the port of Málaga to board your ship and picks you up when you disembark, to the airport, your hotel or anywhere on the Costa del Sol. Fixed price per car, in writing before you confirm.',
+    'port_box': 'Port of Málaga with {brand}',
+    'port_pack_h2': 'Transfers to and from the port',
+    'port_pack_lead': 'Tell us your ship, your arrival or boarding time and where you are going, and we give you a fixed price.',
+    'port_pack': [
+        ('Airport ↔ port', 'From the plane to the ship or from the ship to the plane, timed around your flight and your boarding.'),
+        ('Port → hotel', 'We pick you up when you disembark and drive you to your hotel or apartment in Málaga or on the Costa del Sol.'),
+        ('A few hours in port', 'If your cruise stops in Málaga for a few hours, we take you wherever you like and bring you back to the port before boarding time.'),
+    ],
+    'port_faq': [
+        ('How long does it take from Málaga Airport to the cruise port?', 'About {mc_min} minutes by car, roughly {mc_km} km, in normal traffic. When you are boarding it is worth leaving time to spare: tell us your cruise line\'s deadline and we plan the pickup around it. The fixed price we give you on WhatsApp does not change with traffic.', []),
+        ('How much is a transfer from Málaga Airport to the cruise port?', 'A transfer between the airport and Málaga city centre, where the port is, costs {mc_price} per car, not per person. It is a fixed price that we confirm in writing on WhatsApp before you book, and it includes {included}. Up to {pax} people fit in each car with their luggage.', ['INCLUDED', 'MAX_PAX']),
+        ('Where does the driver meet me at Málaga port?', 'At the exit of your cruise terminal. Once you confirm on WhatsApp, we send you the driver\'s name, the car and the plate so you can find each other easily, and if the ship docks earlier or later than planned, you let us know in the same chat.', []),
+    ],
+    'port_wa': 'Hi, I would like a transfer to or from Málaga cruise port',
+    'station_slug': 'maria-zambrano-station-transfers',
+    'station_name': 'María Zambrano station',
+    'station_title': 'María Zambrano Station Transfers · {brand}',
+    'station_desc': 'Private transfers between Málaga María Zambrano train station, the airport and your hotel on the Costa del Sol. Fixed price on WhatsApp.',
+    'station_eyebrow': 'Private transfer · Málaga train station',
+    'station_h1': 'Málaga María Zambrano station transfers',
+    'station_lead': '{brand} meets you when your train arrives at Málaga María Zambrano and drives you to your hotel, the airport or anywhere on the Costa del Sol, and drops you at the station in time for your departure. Fixed price per car, in writing before you confirm.',
+    'station_box': 'María Zambrano with {brand}',
+    'station_pack_h2': 'Transfers to and from the station',
+    'station_pack_lead': 'Tell us your train, the time and where you are going, and we give you a fixed price.',
+    'station_pack': [
+        ('Station → Costa del Sol', 'From the train to your hotel or apartment in Marbella, Fuengirola, Mijas or wherever you are staying, with no changes.'),
+        ('Station ↔ airport', 'To connect train and plane, timed around your departure.'),
+        ('Hotel → station', 'We pick you up at the door and drop you at the station in good time for your train.'),
+    ],
+    'station_faq': [
+        ('Where does the driver meet me at María Zambrano?', 'At the station, at the spot we agree on WhatsApp. Once you confirm, we send you the driver\'s name, the car and the plate so you can find each other easily, and if your train is delayed, you let us know in the same chat and we adjust the pickup.', []),
+        ('How much is a transfer from María Zambrano to the Costa del Sol?', 'It depends on where you are going: we give you a fixed price per car, not per person, in writing on WhatsApp before you confirm. It includes {included}. Up to {pax} people fit in each car with their luggage, and if there are more of you, we send several cars at once. You pay on arrival, in cash, by card or with Bizum.', ['INCLUDED', 'MAX_PAX']),
+        ('Do you drive from María Zambrano station to Málaga Airport?', 'Yes. It is a short ride within Málaga, and we also do it the other way round, from the airport to the station. Tell us the time of your train or your flight and we plan the pickup with time to spare; the price is fixed and you have it in writing before you confirm.', []),
+    ],
+    'station_wa': 'Hi, I would like a transfer to or from María Zambrano station',
+    'wed_slug': 'wedding-transfers-malaga',
+    'wed_name': 'Weddings',
+    'wed_title': 'Wedding Transfers in Málaga & Costa del Sol · {brand}',
+    'wed_desc': 'Guest transfers for weddings in Málaga and the Costa del Sol: several cars together, late at night too. One WhatsApp chat and one fixed price.',
+    'wed_eyebrow': 'Wedding transfers · Málaga and Costa del Sol',
+    'wed_h1': 'Wedding transfers in Málaga and the Costa del Sol',
+    'wed_lead': 'We drive your guests from the hotel to the ceremony, to the reception and back, with several cars together at the same time. One WhatsApp chat, one point of contact and one fixed price for the whole wedding, in writing before you confirm.',
+    'wed_box': 'Weddings with {brand}',
+    'wed_pack_h2': 'The transfers of a wedding day',
+    'wed_pack_lead': 'Tell us the date, the venues, the times and how many guests there are, and we send you one fixed price for everything.',
+    'wed_pack': [
+        ('Hotel to the ceremony', 'We pick guests up at their hotels and get them there on time, spread across several cars.'),
+        ('Ceremony to the reception', 'If they are in two different places, we move the whole group at once.'),
+        ('The ride home, late at night', 'Nobody has to drive: we take everyone back to their hotel when the party ends.'),
+    ],
+    'wed_faq': [
+        ('How many wedding guests can you drive?', 'We send several cars together at the same time. Each car takes up to {pax} people, so {group_n} guests means {group_cars} cars. Tell us how many of you there are and which hotels the guests leave from, and we will tell you how we would arrange it, with the cars and the times in a single WhatsApp chat.', ['MAX_PAX']),
+        ('Do you drive guests back late at night after the wedding?', 'Yes. We pick guests up when the party ends and take everyone back to their hotel, so nobody has to drive. The fixed price we give you in writing on WhatsApp before you confirm includes {included}.', ['INCLUDED']),
+        ('How far ahead should we book wedding transfers?', 'The sooner, the better: a wedding needs several cars at fixed times. Message us on WhatsApp with the date, the ceremony and reception venues, the guests\' hotels and the times, and we send you one fixed price for all the transfers.', []),
+    ],
+    'wed_wa': 'Hi, I would like a quote for wedding guest transfers',
+    'hourly_slug': 'hourly-driver-malaga',
+    'hourly_name': 'Driver by the hour',
+    'hourly_title': 'Driver by the Hour in Málaga & Costa del Sol · {brand}',
+    'hourly_desc': 'Private driver by the hour in Málaga and the Costa del Sol: drives you, waits for you and drives you again. Fixed price on WhatsApp before you confirm.',
+    'hourly_eyebrow': 'Private driver · Málaga and Costa del Sol',
+    'hourly_h1': 'Driver by the hour in Málaga and the Costa del Sol',
+    'hourly_lead': 'A driver and a car at your disposal for as long as you need: drives you, waits for you and drives you again. Fixed price for the hours and the route, in writing before you confirm.',
+    'hourly_box': 'Driver by the hour with {brand}',
+    'hourly_pack_h2': 'What people book a driver by the hour for',
+    'hourly_pack_lead': 'Tell us the day, the hours and the plan, even if it is not fully settled, and we give you the price.',
+    'hourly_pack': [
+        ('Meetings and work', 'Several visits in one day without thinking about parking or ordering a car each time.'),
+        ('Dinners and nights out', 'We drive you, wait for you and head back whenever you like, so nobody has to drive.'),
+        ('Shopping, visits and errands', 'A day around Marbella, Málaga or the villages, stopping wherever you say.'),
+    ],
+    'hourly_faq': [
+        ('How does a driver by the hour work?', 'You book a car with a driver for the hours you need, and you decide the stops: the driver takes you, waits for you and takes you on again. {brand} is based in Mijas and drives all along the Costa del Sol, and the price is fixed, in writing on WhatsApp before you confirm.', []),
+        ('How much is a driver by the hour in Málaga?', 'It depends on the hours and the route. Tell us on WhatsApp the day, how long you need and where you will be going, and we give you a fixed price per car, not per person, before you confirm. Up to {pax} people fit in the car, and you pay at the end, in cash, by card or with Bizum.', ['MAX_PAX']),
+        ('Can the driver wait while I have dinner or visit somewhere?', 'Yes, that is what the hourly service is for: the driver drops you at the door, waits for you and leaves whenever you like. If you only need a ride there and back at a set time, tell us on WhatsApp and we will tell you which option suits you better.', []),
+    ],
+    'hourly_wa': 'Hi, I would like a driver by the hour',
     'golf_wa': 'Hi, we are a golf group and would like a transfer to {to}',
     'groups_eyebrow': 'Groups',
     'groups_h2': 'Travelling as a group?',
@@ -311,18 +516,22 @@ T = {
     'groups_example': '<strong>{n} people</strong> → <strong>{cars} cars</strong>, at the same time',
     'and_word': 'and',
     'group_types': [
-        ('Weddings and guests', 'weddings and guests', 'From the hotel to the venue and back, with guests spread across several cars.', 'Hi, I would like a quote for wedding guest transfers'),
-        ('Golf', 'golf groups', 'Players and bags to the course and back to the hotel, all together.', GOLF_HUB),
+        ('Weddings and guests', 'weddings and guests', 'From the hotel to the venue and back, with guests spread across several cars.', page('wed')),
+        ('Golf', 'golf groups', 'Players and bags to the course and back to the hotel, all together.', page('golf_hub')),
         ('Stag and hen parties', 'stag and hen parties', 'There and back at night, so nobody has to drive.', 'Hi, we would like transfers for a stag or hen party'),
         ('Companies and events', 'companies or events', 'Teams arriving at the airport, conferences and company dinners.', 'Hi, we would like transfers for a company event'),
     ],
     'chips': [
         ('Málaga Airport', 'Hi, I would like a transfer to or from Málaga Airport'),
-        ('Port and María Zambrano station', 'Hi, I need a transfer from Málaga port or train station'),
-        ('Weddings and events', 'Hi, I would like a quote for wedding or event transfers'),
-        ('Golf', GOLF_HUB),
-        ('Ronda, Granada, Seville, Gibraltar', 'Hi, I would like to book a day trip'),
-        ('Driver by the hour', 'Hi, I would like a driver by the hour'),
+        ('Cruise port', page('port')),
+        ('María Zambrano station', page('station')),
+        ('Weddings', page('wed')),
+        ('Golf', page('golf_hub')),
+        ('Day trip to Ronda', page('trip:ronda')),
+        ('Day trip to Granada', page('trip:granada')),
+        ('Day trip to Seville', page('trip:sevilla')),
+        ('Day trip to Gibraltar', page('trip:gibraltar')),
+        ('Driver by the hour', page('hourly')),
         ('Hotels, rentals and companies', 'Hi, I manage accommodation and need regular transfers'),
     ],
     'team_eyebrow': 'Who we are',
@@ -496,11 +705,34 @@ GOLF = [
      'en': ('Valderrama', 'Sotogrande, San Roque (Cádiz).', 'Real Club Valderrama',
             'Real Club Valderrama is in Sotogrande, in San Roque (Cádiz), past Estepona. It is the longest transfer on this list, so it is worth booking ahead.')},
 ]
-# Tipo de página de cada lugar: elige sus textos en T (route_* o golf_*)
-for _d in DEST:
-    _d['kind'] = 'route'
-for _d in GOLF:
-    _d['kind'] = 'golf'
+
+# Excursiones de un día con página propia (misma forma, sin precio). min y km desde Málaga capital (3-dic-2026).
+TRIPS = [
+    {'slug': 'ronda', 'min': 90, 'km': 100,
+     'es': ('Ronda', 'El Tajo, el Puente Nuevo y el casco antiguo.', 'Ronda',
+            'Ronda está en la sierra, al oeste de Málaga, y se llega por carretera de montaña. Es una excursión cómoda de un día: te dejamos junto al casco antiguo y quedamos a la hora que tú digas para volver.'),
+     'en': ('Ronda', 'El Tajo gorge, the Puente Nuevo and the old town.', 'Ronda',
+            'Ronda is in the mountains west of Málaga, reached by a mountain road. It makes an easy day out: we drop you by the old town and agree a time for the drive back.')},
+    {'slug': 'granada', 'min': 100, 'km': 126,
+     'es': ('Granada', 'La Alhambra, el Albaicín y el centro.', 'Granada',
+            'Granada está al noreste de Málaga, por autovía. Si vais a la Alhambra, dinos la hora de vuestras entradas y calculamos la salida para llegar con margen.'),
+     'en': ('Granada', 'The Alhambra, the Albaicín and the centre.', 'Granada',
+            'Granada is north-east of Málaga, by motorway. If you are visiting the Alhambra, tell us the time on your tickets and we plan the departure so you arrive with time to spare.')},
+    {'slug': 'sevilla', 'min': 135, 'km': 205,
+     'es': ('Sevilla', 'La catedral, el Alcázar y el barrio de Santa Cruz.', 'Sevilla',
+            'Sevilla es la excursión más larga de las cuatro, por autovía, así que conviene salir temprano. Te dejamos cerca del centro histórico y volvemos por la tarde, a la hora que acordemos.'),
+     'en': ('Seville', 'The cathedral, the Alcázar and the Santa Cruz quarter.', 'Seville',
+            'Seville is the longest of the four day trips, by motorway, so it is worth an early start. We drop you near the historic centre and drive back in the afternoon, at the time we agree.')},
+    {'slug': 'gibraltar', 'min': 100, 'km': 135,
+     'es': ('Gibraltar', 'El Peñón, Main Street y la frontera de La Línea.', 'Gibraltar',
+            'Gibraltar está al suroeste, pasada Estepona. Acuérdate del pasaporte o el DNI para cruzar la frontera, y dinos si prefieres que te dejemos en La Línea para cruzar a pie.'),
+     'en': ('Gibraltar', 'The Rock, Main Street and the La Línea border.', 'Gibraltar',
+            'Gibraltar is to the south-west, past Estepona. Remember your passport or ID card for the border, and tell us if you would rather be dropped in La Línea to cross on foot.')},
+]
+# Tipo de página de cada lugar: elige sus textos en T (route_*, golf_* o trip_*)
+for _kind, _items in (('route', DEST), ('golf', GOLF), ('trip', TRIPS)):
+    for _d in _items:
+        _d['kind'] = _kind
 
 # Zonas servidas (JSON-LD areaServed y ficha): nombres propios, iguales en todos los idiomas.
 AREA = ['Mijas', 'Fuengirola', 'Benalmádena', 'Torremolinos', 'Marbella', 'Estepona', 'Málaga', 'Nerja']
@@ -528,9 +760,10 @@ def _brand(x):
         return type(x)(_brand(v) for v in x)
     return x
 
-T, DEST, GOLF = _brand(T), _brand(DEST), _brand(GOLF)
+T, DEST, GOLF, TRIPS = _brand(T), _brand(DEST), _brand(GOLF), _brand(TRIPS)
 
 
-def golf_hub_path(lang):
-    """Ruta de la portada de golf. La usan build.py (para pintarla) y check.py (los campos cuelgan de ella)."""
-    return T[lang]['path'] + T[lang]['golf_hub_slug'] + '/'
+def service_path(lang, key):
+    """Ruta de una página de servicio ('golf_hub', 'port'…). La usan build.py (para pintarla) y check.py
+    (los campos cuelgan de la portada de golf)."""
+    return T[lang]['path'] + T[lang][f'{key}_slug'] + '/'
