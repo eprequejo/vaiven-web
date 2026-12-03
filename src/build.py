@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import config as C
 import check
-from content import T, DEST, GOLF, TRIPS, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES, service_path
+from content import T, DEST, GOLF, TRIPS, MOVED, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES, service_path
 from legal import LEGAL
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'preview'
@@ -234,8 +234,12 @@ def og_image(lang):
 INDEX = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'
 NOINDEX = 'noindex,follow'
 
-def head(lang, title, desc, path, robots=INDEX, alternates=(), og=None, ld=None):
+def head(lang, title, desc, path, robots=INDEX, alternates=(), og=None, ld=None, moved_to=None):
+    """moved_to: ruta nueva de una página que se ha movido. Redirige al instante (Google lo trata como
+    redirección permanente) y pone el canonical en la nueva."""
     url = SITE + path
+    canonical = SITE + (moved_to or path)
+    refresh = f'<meta http-equiv="refresh" content="0;url={canonical}">\n' if moved_to else ''
     alt = ''.join(f'<link rel="alternate" hreflang="{h}" href="{SITE}{p}">\n' for h, p in alternates)
     pre = ''.join(f'<link rel="preload" href="/assets/fonts/{f}" as="font" type="font/woff2" crossorigin>\n' for f in FONTS)
     ogs = ''
@@ -268,8 +272,8 @@ def head(lang, title, desc, path, robots=INDEX, alternates=(), og=None, ld=None)
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <meta name="robots" content="{robots}">
-<link rel="canonical" href="{url}">
-{alt}<meta name="theme-color" content="#0E2B40">
+<link rel="canonical" href="{canonical}">
+{refresh}{alt}<meta name="theme-color" content="#0E2B40">
 <!-- Verificación (si no se usa la del DNS): -->
 <!-- <meta name="google-site-verification" content="CODIGO_GSC"> -->
 <!-- <meta name="msvalidate.01" content="CODIGO_BING"> -->
@@ -713,6 +717,28 @@ def legal_page(slug):
     out = head('es', f'{p["title"]} · {C.BRAND}', p['desc'], f'/{slug}/', robots=NOINDEX)
     return out + '<body>\n' + header('es') + f'<main class="wrap doc">\n<h1>{p["title"]}</h1>\n{body}\n</main>\n' + footer('es')
 
+def moved_pages():
+    """[(ruta antigua, pintar)] de los traslados de content.MOVED: aviso noindex que redirige a la página actual."""
+    out = []
+    for old, new in MOVED.items():
+        d = next(x for x in DEST if x['slug'] == new)
+        for lang in LANGS:
+            out.append((T[lang]['path'] + T[lang]['route_slug'].format(slug=old) + '/', lambda lang=lang, d=d, old=old: moved_page(lang, d, old)))
+    return out
+
+def moved_page(lang, d, old):
+    t = T[lang]
+    new = place_path(lang, d)
+    old_path = t['path'] + t['route_slug'].format(slug=old) + '/'
+    h1 = tk(lang, d, 'h1').format(name=d[lang][0])
+    out = head(lang, place_title(lang, d), place_desc(lang, d), old_path, robots=NOINDEX, moved_to=new)
+    return out + '<body>\n' + header(lang) + f'''<main class="wrap doc">
+<h1>{t['moved_h1']}</h1>
+<p>{t['moved_p'].format(name=d[lang][0])}</p>
+<p><a href="{new}">{h1}</a></p>
+</main>
+''' + footer(lang)
+
 def page_404():
     other_langs = ' · '.join(f'<a href="{T[l]["path"]}" lang="{l}" hreflang="{l}">{LANG_NAMES[l]}</a>' for l in LANGS[1:])
     out = head('es', f'Página no encontrada · {C.BRAND}', f'Esta página no existe. Vuelve al inicio de {C.BRAND}, transfer privado en Málaga y Costa del Sol.', '/404.html', robots=NOINDEX)
@@ -771,6 +797,8 @@ def build(out):
         write(out, path.lstrip('/') + 'index.html', render())
     for slug in LEGAL:
         write(out, f'{slug}/index.html', legal_page(slug))
+    for path, render in moved_pages():
+        write(out, path.lstrip('/') + 'index.html', render())
     write(out, '404.html', page_404())
     write(out, 'robots.txt', robots_txt())
     write(out, 'sitemap.xml', sitemap_xml())

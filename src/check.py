@@ -31,7 +31,7 @@ FORBIDDEN_EXT = ('.py', '.md', '.pyc', '.sh', '.json')
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.lang = None; self.title = ''; self.desc = None; self.robots = None; self.canonical = None
+        self.lang = None; self.title = ''; self.desc = None; self.robots = None; self.canonical = None; self.refresh = None
         self.alternates = {}; self.h1 = 0; self.ids = set(); self.links = []; self.ld = []
         self.wa_same_tab = []; self.forms = []; self.summaries = []; self.answers = []; self.external = []; self.preloads = []
         self._details = False
@@ -47,6 +47,8 @@ class Page(HTMLParser):
             self.desc = a.get('content', '')
         elif tag == 'meta' and a.get('name') == 'robots':
             self.robots = a.get('content', '')
+        elif tag == 'meta' and (a.get('http-equiv') or '').lower() == 'refresh':
+            self.refresh = a.get('content', '').partition('url=')[2]
         elif tag == 'link':
             rel = a.get('rel', '')
             if rel == 'canonical':
@@ -199,11 +201,19 @@ def run(root, domain=None, allow_holes=False):
             err(f'{tag}: title de {len(p.title)} caracteres (máx {MAX_TITLE})')
         if not p.desc or len(p.desc) > MAX_DESC:
             err(f'{tag}: description de {len(p.desc or "")} caracteres (máx {MAX_DESC})')
-        # 5. canonical
-        if p.canonical != origin + path:
+        # 5. canonical: la propia página; si se ha movido (meta refresh), la nueva, que debe existir y ser indexable
+        robots = p.robots or ''
+        if p.refresh is not None:
+            target = pages.get(urlparse(p.refresh).path)
+            if not p.refresh.startswith(origin) or not target or 'noindex' in (target[1].robots or ''):
+                err(f'{tag}: redirige a {p.refresh}, que no existe o no es indexable')
+            if p.canonical != p.refresh:
+                err(f'{tag}: canonical {p.canonical}, esperado el destino de la redirección {p.refresh}')
+            if 'noindex' not in robots:
+                err(f'{tag}: página movida sin noindex')
+        elif p.canonical != origin + path:
             err(f'{tag}: canonical {p.canonical}, esperado {origin + path}')
         # 8. robots
-        robots = p.robots or ''
         if 'noindex' not in robots:
             indexable.add(path)
         # 7. enlaces internos y assets

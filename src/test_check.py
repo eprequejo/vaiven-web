@@ -236,6 +236,26 @@ class Gate(unittest.TestCase):
         for x in build.DEST:
             self.assertIn(f'Desde {x["price"]} €', home)
 
+    # --- páginas movidas (content.MOVED): redirigen a la nueva y no se indexan ---
+    MOVED_ES = 'aeropuerto-malaga-benalmadena-torremolinos'
+
+    def test_moved_page_redirects_to_the_new_one(self):
+        with open(os.path.join(self.dir, self.MOVED_ES, 'index.html'), encoding='utf-8') as f:
+            txt = f.read()
+        self.assertIn('<meta http-equiv="refresh" content="0;url=https://example.test/aeropuerto-malaga-benalmadena/">', txt)
+        self.assertIn('<link rel="canonical" href="https://example.test/aeropuerto-malaga-benalmadena/">', txt)
+        self.assertIn('noindex', txt)
+        with open(os.path.join(self.dir, 'sitemap.xml'), encoding='utf-8') as f:
+            self.assertNotIn(self.MOVED_ES, f.read())
+
+    def test_moved_page_to_nowhere(self):
+        self.edit(f'{self.MOVED_ES}/index.html', 'content="0;url=https://example.test/aeropuerto-malaga-benalmadena/"', 'content="0;url=https://example.test/no-existe/"')
+        self.assertFails('que no existe o no es indexable')
+
+    def test_moved_page_indexable(self):
+        self.edit(f'{self.MOVED_ES}/index.html', 'content="noindex,follow"', 'content="index,follow"')
+        self.assertFails('página movida sin noindex')
+
     # --- golf: la portada cuelga de la portada del sitio y los campos, de ella ---
     def test_golf_hub_not_linked_from_home(self):
         with open(os.path.join(self.dir, 'index.html'), encoding='utf-8') as f:

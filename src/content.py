@@ -86,6 +86,8 @@ T = {
     ],
     'route_more_h2': 'Otros traslados desde el aeropuerto',
     'route_home': 'Inicio',
+    'moved_h1': 'Esta página se ha movido',
+    'moved_p': 'El traslado del aeropuerto de Málaga a {name} está ahora aquí:',
     'route_wa': 'Hola, quiero un traslado del aeropuerto de Málaga a {to}',
     # --- golf: portada (golf_hub_*) y una página por campo de content.GOLF (golf_*, misma plantilla que route_*)
     'golf_hub_slug': 'traslados-golf-costa-del-sol',
@@ -370,6 +372,8 @@ T = {
     ],
     'route_more_h2': 'Other transfers from the airport',
     'route_home': 'Home',
+    'moved_h1': 'This page has moved',
+    'moved_p': 'The transfer from Málaga Airport to {name} is now here:',
     'route_wa': 'Hi, I would like a transfer from Málaga Airport to {to}',
     'golf_hub_slug': 'golf-transfers-costa-del-sol',
     'golf_hub_name': 'Golf',
@@ -588,24 +592,29 @@ T = {
 DEST = [
     {'slug': 'mijas-pueblo', 'min': 30, 'km': 25, 'price': 50,
      'es': ('Mijas Pueblo', 'Pueblo, Mijas Golf, Osunillas y Valtocado.', 'Mijas Pueblo',
-            'Mijas Pueblo está en la sierra, sobre Fuengirola, y el último tramo es de subida. Te dejamos en la puerta, también en las urbanizaciones y casas de campo de los alrededores.'),
+            'Mijas Pueblo está en la sierra, sobre Fuengirola, y el último tramo es de subida. Te dejamos en la puerta, también en las urbanizaciones y casas de campo de los alrededores. Mijas Costa (La Cala, Calahonda) es otra zona, abajo, junto al mar, y tiene su propio traslado.'),
      'en': ('Mijas Pueblo', 'The village, Mijas Golf, Osunillas and Valtocado.', 'Mijas Pueblo',
-            'Mijas Pueblo sits in the hills above Fuengirola, and the last stretch is uphill. We drop you at the door, including the urbanizaciones and country houses around the village.')},
+            'Mijas Pueblo sits in the hills above Fuengirola, and the last stretch is uphill. We drop you at the door, including the urbanizaciones and country houses around the village. Mijas Costa (La Cala, Calahonda) is a different area, down by the sea, with its own transfer.')},
     {'slug': 'la-cala-mijas', 'min': 35, 'km': 34, 'price': 50,
-     'es': ('La Cala y Mijas Costa', 'La Cala, Riviera, Miraflores y El Chaparral.', 'La Cala de Mijas',
+     'es': ('La Cala de Mijas y Mijas Costa', 'La Cala, Riviera, Miraflores y El Chaparral.', 'La Cala de Mijas',
             'Es la costa de Mijas, entre Fuengirola y Marbella, y es donde tenemos la base: conocemos cada urbanización, así que basta con que nos digas el nombre de la tuya.'),
-     'en': ('La Cala and Mijas Costa', 'La Cala, Riviera, Miraflores and El Chaparral.', 'La Cala de Mijas',
+     'en': ('La Cala de Mijas and Mijas Costa', 'La Cala, Riviera, Miraflores and El Chaparral.', 'La Cala de Mijas',
             'This is the Mijas coastline, between Fuengirola and Marbella, and it is where we are based: we know every urbanización, so just tell us the name of yours.')},
     {'slug': 'fuengirola', 'min': 30, 'km': 27, 'price': 45,
      'es': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal y centro.', 'Fuengirola',
             'Fuengirola está en la costa, entre Benalmádena y Mijas Costa. Te llevamos a cualquier hotel o apartamento del paseo marítimo, de Los Boliches o de Torreblanca, y también a las urbanizaciones de las afueras.'),
      'en': ('Fuengirola', 'Los Boliches, Torreblanca, Carvajal and the centre.', 'Fuengirola',
             'Fuengirola is on the coast between Benalmádena and Mijas Costa. We take you to any hotel or apartment on the seafront, in Los Boliches or Torreblanca, and to the urbanizaciones on the outskirts.')},
-    {'slug': 'benalmadena-torremolinos', 'min': 25, 'km': 13, 'price': 35,
-     'es': ('Benalmádena y Torremolinos', 'Costa, pueblo y Arroyo de la Miel.', 'Benalmádena',
-            'Son los destinos más cercanos al aeropuerto en dirección oeste por la Costa del Sol. Te dejamos tanto en la costa como en Benalmádena Pueblo o Arroyo de la Miel.'),
-     'en': ('Benalmádena and Torremolinos', 'Coast, village and Arroyo de la Miel.', 'Benalmádena',
-            'These are the closest destinations to the airport heading west along the Costa del Sol. We drop you on the coast as well as in Benalmádena Pueblo or Arroyo de la Miel.')},
+    {'slug': 'torremolinos', 'min': 15, 'km': 8, 'price': 35,
+     'es': ('Torremolinos', 'La Carihuela, Playamar, Los Álamos y el centro.', 'Torremolinos',
+            'Torremolinos es el destino de la Costa del Sol más cercano al aeropuerto. Te dejamos en tu hotel o apartamento de La Carihuela, Playamar, Los Álamos o el centro.'),
+     'en': ('Torremolinos', 'La Carihuela, Playamar, Los Álamos and the centre.', 'Torremolinos',
+            'Torremolinos is the closest Costa del Sol resort to the airport. We drop you at your hotel or apartment in La Carihuela, Playamar, Los Álamos or the centre.')},
+    {'slug': 'benalmadena', 'min': 25, 'km': 13, 'price': 35,
+     'es': ('Benalmádena', 'Costa, Puerto Marina, Arroyo de la Miel y el pueblo.', 'Benalmádena',
+            'Benalmádena está en la costa, entre Torremolinos y Fuengirola. Te dejamos en Benalmádena Costa y Puerto Marina, en Arroyo de la Miel o arriba, en Benalmádena Pueblo.'),
+     'en': ('Benalmádena', 'Coast, Puerto Marina, Arroyo de la Miel and the village.', 'Benalmádena',
+            'Benalmádena is on the coast, between Torremolinos and Fuengirola. We drop you in Benalmádena Costa and Puerto Marina, in Arroyo de la Miel or up in Benalmádena Pueblo.')},
     {'slug': 'marbella', 'min': 45, 'km': 53, 'price': 75,
      'es': ('Marbella', 'Centro, Milla de Oro, Nueva Andalucía y Las Chapas.', 'Marbella',
             'Marbella está más al oeste, por la costa. Te llevamos al centro y al casco antiguo, a la Milla de Oro, a Nueva Andalucía o a cualquier urbanización del término.'),
@@ -650,6 +659,10 @@ DEST = [
      'en': ('San Pedro de Alcántara', 'Town centre, seafront and Guadalmina.', 'San Pedro de Alcántara',
             'San Pedro de Alcántara is just past Puerto Banús, at the western end of Marbella. We drop you in the town centre, by the seafront or at the urbanizaciones of Guadalmina.')},
 ]
+
+# Traslados que cambiaron de dirección: slug antiguo → slug actual de DEST. La dirección antigua sigue existiendo
+# como aviso que redirige a la nueva (GitHub Pages no tiene redirecciones 301), para no perder lo ya indexado.
+MOVED = {'benalmadena-torremolinos': 'benalmadena'}  # 3-dic-2026: Benalmádena y Torremolinos, cada uno con su página
 
 # Campos de golf con página propia (misma forma que DEST, sin precio): (nombre, municipio, «a dónde» del WhatsApp, texto).
 # min y km desde el aeropuerto: estimados y aprobados por Estela el 3-dic-2026. Sin afirmar acuerdos con ningún campo.
