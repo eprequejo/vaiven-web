@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import T, LANGS
+from content import T, LANGS, golf_hub_path
 # Portada de cada idioma (ruta → idioma): la lista vive en content.py
 HOMES = {T[l]['path']: l for l in LANGS}
 
@@ -105,7 +105,7 @@ class Page(HTMLParser):
 
 
 def page_lang(path):
-    """Idioma de una ruta por su prefijo (/en/…, /de/…); sin prefijo, el de la raíz."""
+    """Idioma de una ruta por su prefijo (/en/…); sin prefijo, el de la raíz."""
     return next((l for h, l in HOMES.items() if h != '/' and path.startswith(h)), LANGS[0])
 
 
@@ -264,9 +264,14 @@ def run(root, domain=None, allow_holes=False):
 
     # 11. toda página indexable que no es portada se enlaza desde la portada de su idioma: sin ese enlace
     #     Google la descubre tarde (o nunca) y no le pasa autoridad. Cubre también la página huérfana.
+    #     Única excepción: lo que cuelga de la portada de golf (los campos) puede enlazarse desde ella,
+    #     y ella sí debe estar en la portada.
+    def linked_from(src):
+        return {urlparse(h).path for h in pages[src][1].links} if src in pages else set()
     for path in sorted(indexable - set(HOMES)):
-        home = T[page_lang(path)]['path']
-        if path not in {urlparse(h).path for h in pages[home][1].links}:
+        lang = page_lang(path)
+        home, hub = T[lang]['path'], golf_hub_path(lang)
+        if path not in linked_from(home) and not (hub in linked_from(home) and path in linked_from(hub)):
             err(f'{path}: no está enlazada desde la portada {home}')
 
     # 6. sitemap = páginas indexables

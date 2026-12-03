@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import config as C
 import check
-from content import T, DEST, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES
+from content import T, DEST, GOLF, AREA, INCLUDED_LABELS, LANGS, LANG_NAMES, GOLF_HUB, golf_hub_path
 from legal import LEGAL
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'preview'
@@ -62,9 +62,12 @@ def and_list(items, lang, serial=False):
 def included_text(lang):
     return and_list([INCLUDED_LABELS[k][lang] for k in (C.INCLUDED or [])], lang)
 
-# hreflang de las portadas (HTML y sitemap). x-default → inglés: en la Costa del Sol el visitante que no habla
-# español entiende antes el inglés.
-ALTERNATES = [(l, T[l]['path']) for l in LANGS] + [('x-default', T['en']['path'])]
+def alts(path_of):
+    """hreflang de una página (HTML y sitemap): ella misma en cada idioma. x-default → inglés: en la Costa del Sol
+    el visitante que no habla español entiende antes el inglés."""
+    return [(l, path_of(l)) for l in LANGS] + [('x-default', path_of('en'))]
+
+ALTERNATES = alts(lambda l: T[l]['path'])
 
 GROUP_N = 10  # el grupo del ejemplo (sección Grupos y FAQ)
 
@@ -87,33 +90,59 @@ def faq_items(lang):
     return with_data(T[lang]['faq'], extra)
 
 
-# --- páginas de traslado desde el aeropuerto: una por zona de DEST y por idioma -------------------
-def route_path(lang, d):
-    return T[lang]['path'] + T[lang]['route_slug'].format(slug=d['slug']) + '/'
+# --- páginas de lugar: una por zona de DEST (traslado desde el aeropuerto) y por campo de GOLF, en cada idioma.
+#     Una sola plantilla: el tipo del lugar (d['kind']) elige sus textos en T (route_* o golf_*).
+KIND = {'route': {'items': DEST, 'hole': 'RUTA', 'offer': 0, 'place': 'Place'},
+        'golf': {'items': GOLF, 'hole': 'GOLF', 'offer': 3, 'place': 'GolfCourse'}}  # offer: índice en T[lang]['offers']
 
-def route_alternates(d):
-    """hreflang de un trayecto: sus versiones en todos los idiomas; x-default → inglés, como las portadas."""
-    return [(l, route_path(l, d)) for l in LANGS] + [('x-default', route_path('en', d))]
+def tk(lang, d, key):
+    return T[lang][f"{d['kind']}_{key}"]
 
-def route_val(d, key):
-    """Minutos o km del trayecto. Sin dato, hueco visible (como los de config): prod no publica."""
+def place_path(lang, d):
+    return T[lang]['path'] + tk(lang, d, 'slug').format(slug=d['slug']) + '/'
+
+def place_alternates(d):
+    return alts(lambda l: place_path(l, d))
+
+def place_parents(lang, d):
+    """Migas entre el inicio y el lugar: los campos cuelgan de la portada de golf."""
+    return [(T[lang]['golf_hub_name'], golf_hub_path(lang))] if d['kind'] == 'golf' else []
+
+def place_val(d, key):
+    """Minutos, km o precio del lugar. Sin dato, hueco visible (como los de config): prod no publica."""
     if d[key] is None:
-        name = f'{HOLE}RUTA_{d["slug"]}_{key}'.upper().replace('-', '_')
+        name = f'{HOLE}{KIND[d["kind"]]["hole"]}_{d["slug"]}_{key}'.upper().replace('-', '_')
         return f'<mark class="hole">{name}</mark>'
     return str(d[key])
 
-def route_extra(lang, d):
-    return {'name': d[lang][0], 'min': route_val(d, 'min'), 'km': route_val(d, 'km'),
-            'included': included_text(lang), 'pax': C.MAX_PAX}
+def place_price(lang, d):
+    """«desde 65 €»: el mismo texto en la ficha, la FAQ, la tarjeta de la portada y la description."""
+    return T[lang]['price_from'].format(price=place_val(d, 'price'))
 
-def route_faq_items(lang, d):
-    return with_data(T[lang]['route_faq'], route_extra(lang, d))
+def place_extra(lang, d):
+    x = {'name': d[lang][0], 'min': place_val(d, 'min'), 'km': place_val(d, 'km'),
+         'included': included_text(lang), 'pax': C.MAX_PAX}
+    if 'price' in d:
+        x['price'] = place_price(lang, d)
+    return x
 
-def route_title(lang, name):
-    """Con la marca si cabe; si el destino es largo (Benalmádena y Torremolinos), sin ella."""
-    full = T[lang]['route_title'].format(name=name)
+def place_faq_items(lang, d):
+    return with_data(tk(lang, d, 'faq'), place_extra(lang, d))
+
+def place_title(lang, d):
+    """Con la marca si cabe; si el nombre es largo (Benalmádena y Torremolinos), sin ella."""
+    full = tk(lang, d, 'title').format(name=d[lang][0])
     return full if len(full) <= check.MAX_TITLE else full.rsplit(' · ', 1)[0]
 
+def place_desc(lang, d):
+    """Description (meta y JSON-LD). Lleva el precio si lo hay; sin él no pinta hueco (ya lo pinta la página)."""
+    price = ' ' + place_price(lang, d) if d.get('price') else ''
+    return tk(lang, d, 'desc').format(name=d[lang][0], price=price)
+
+
+def link(lang, target):
+    """A dónde lleva un chip o una tarjeta: a la portada de golf o a WhatsApp con su mensaje."""
+    return golf_hub_path(lang) if target is GOLF_HUB else wa(target)
 
 def wa(text):
     return esc(f'https://wa.me/{val("PHONE")}?text={quote(text)}')
@@ -358,20 +387,29 @@ def ld_faq(url, lang, items):
     return {'@type': 'FAQPage', '@id': url + '#faq', 'inLanguage': lang, 'isPartOf': {'@id': url + '#webpage'}, 'mainEntity': [
         {'@type': 'Question', 'name': plain(q, **x), 'acceptedAnswer': {'@type': 'Answer', 'text': plain(a, **x)}} for q, a, x in items]}
 
-def ld_route(lang, d):
+def ld_page(lang, path, title, desc, h1, offer, area, parents, faq, price=None):
+    """WebPage + Service + migas + FAQPage de una página de servicio (lugar o portada de golf)."""
     t = T[lang]
-    name = d[lang][0]
-    url = SITE + route_path(lang, d)
-    h1 = t['route_h1'].format(name=name)
-    page = {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': route_title(lang, name),
-            'description': t['route_desc'].format(name=name), 'inLanguage': lang, 'dateModified': C.CONTENT_DATE,
+    url = SITE + path
+    page = {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': title,
+            'description': desc, 'inLanguage': lang, 'dateModified': C.CONTENT_DATE,
             'isPartOf': {'@id': SITE + '/#website'}, 'breadcrumb': {'@id': url + '#breadcrumb'}, 'mainEntity': {'@id': url + '#service'}}
-    service = {'@type': 'Service', '@id': url + '#service', 'name': h1, 'serviceType': t['offers'][0],
-               'provider': {'@id': SITE + '/#business'}, 'areaServed': [AIRPORT, {'@type': 'Place', 'name': name}]}
+    service = {'@type': 'Service', '@id': url + '#service', 'name': h1, 'serviceType': t['offers'][offer],
+               'provider': {'@id': SITE + '/#business'}, 'areaServed': area}
+    if price:
+        service['offers'] = {'@type': 'Offer', 'priceCurrency': 'EUR',
+                             'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': price, 'priceCurrency': 'EUR'}}
+    trail = [(t['route_home'], t['path'])] + parents + [(h1, path)]
     crumbs = {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', 'itemListElement': [
-        {'@type': 'ListItem', 'position': 1, 'name': t['route_home'], 'item': SITE + t['path']},
-        {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}
-    return [page, service, crumbs, ld_faq(url, lang, route_faq_items(lang, d))]
+        {'@type': 'ListItem', 'position': i, 'name': n, 'item': SITE + p} for i, (n, p) in enumerate(trail, 1)]}
+    return [page, service, crumbs, ld_faq(url, lang, faq)]
+
+def ld_place(lang, d):
+    k = KIND[d['kind']]
+    name = d[lang][0]
+    return ld_page(lang, place_path(lang, d), place_title(lang, d), place_desc(lang, d), tk(lang, d, 'h1').format(name=name),
+                   k['offer'], [AIRPORT, {'@type': k['place'], 'name': name}], place_parents(lang, d),
+                   place_faq_items(lang, d), d.get('price'))
 
 def ld_home(lang):
     t = T[lang]
@@ -443,14 +481,13 @@ def home(lang):
     out += f'''<section id="como" class="section">
 <div class="wrap">
 <div class="section-head"><span class="eyebrow">{t['how_eyebrow']}</span><h2>{t['how_h2']}</h2><p class="lead">{t['how_lead']}</p></div>
-<div class="grid-3">{steps_html(t)}</div>
+<div class="grid-3">{steps_html(t['steps'])}</div>
 </div>
 </section>
 '''
     # Cada zona lleva a su página de traslado desde el aeropuerto (el WhatsApp está en el buscador, los chips y esa página)
-    cards = ''.join(f'<a class="card dest" href="{route_path(lang, d)}"><h3>{d[lang][0]}</h3>'
-                    f'<p class="dest-note">{d[lang][1]}</p><span class="dest-cta">{t["route_card"]}</span></a>\n' for d in DEST)
-    chips = ''.join(f'<a class="chip" href="{wa(m)}">{n}</a>' for n, m in t['chips'])
+    cards = place_cards(lang, DEST)
+    chips = ''.join(f'<a class="chip" href="{link(lang, m)}">{n}</a>' for n, m in t['chips'])
     out += f'''<section id="destinos" class="section sand">
 <div class="wrap">
 <div class="section-head"><span class="eyebrow">{t['dest_eyebrow']}</span><h2>{t['dest_h2']}</h2><p class="lead">{t['dest_lead']}</p></div>
@@ -462,7 +499,7 @@ def home(lang):
 '''
     if C.MAX_PAX:
         n, cars = group_example()
-        gcards = ''.join(f'<a class="card dest" href="{wa(m)}"><h3>{h}</h3><p class="dest-note">{d}</p>'
+        gcards = ''.join(f'<a class="card dest" href="{link(lang, m)}"><h3>{h}</h3><p class="dest-note">{d}</p>'
                          f'<span class="dest-cta">{t["dest_cta"]}</span></a>\n' for h, _, d, m in t['group_types'])
         out += f'''<section id="grupos" class="section">
 <div class="wrap">
@@ -500,8 +537,35 @@ def home(lang):
 
 
 # --- piezas que comparten la portada y las páginas de trayecto -------------------------------
-def steps_html(t):
-    return ''.join(f'<div class="card"><span class="step-num">{i}</span><h3>{h}</h3><p class="dest-note">{p}</p></div>' for i, (h, p) in enumerate(t['steps'], 1))
+def steps_html(items):
+    return ''.join(f'<div class="card"><span class="step-num">{i}</span><h3>{h}</h3><p class="dest-note">{p}</p></div>' for i, (h, p) in enumerate(items, 1))
+
+def place_cards(lang, items):
+    """Tarjetas que llevan a la página de cada lugar: destinos en la portada, campos en la de golf."""
+    out = ''
+    for d in items:
+        price = f'<p class="dest-note"><strong>{cap(place_price(lang, d))}</strong></p>' if 'price' in d else ''
+        out += (f'<a class="card dest" href="{place_path(lang, d)}"><h3>{d[lang][0]}</h3>'
+                f'<p class="dest-note">{d[lang][1]}</p>{price}<span class="dest-cta">{tk(lang, d, "card")}</span></a>\n')
+    return out
+
+def service_hero(lang, parents, name, eyebrow, h1, lead, msg, box):
+    """Cabecera de una página de servicio: migas, h1, botón de WhatsApp y ficha."""
+    t = T[lang]
+    trail = ''.join(f'<a href="{p}">{n}</a> › ' for n, p in [(t['route_home'], t['path'])] + parents)
+    return f'''<section class="section team route-hero">
+<div class="wrap">
+<div class="section-head">
+<p class="crumbs">{trail}{name}</p>
+<span class="eyebrow on-dark">{DOT}<span>{eyebrow}</span></span>
+<h1>{h1}</h1>
+<p class="lead">{lead}</p>
+<a class="btn btn-wa" href="{wa(msg)}">{wa_icon(20)}{t['cta_hero']}</a>
+</div>
+{box}
+</div>
+</section>
+'''
 
 def faq_section(t, items):
     """FAQ visible. ld_faq() pinta el FAQPage con los mismos items."""
@@ -531,51 +595,78 @@ def cta_section(lang, msg=None):
 '''
 
 
-# --- página de traslado desde el aeropuerto ------------------------------------------------
-def route_page(lang, d):
+# --- página de lugar: traslado desde el aeropuerto a una zona o a un campo de golf -----------------
+def place_page(lang, d):
     t = T[lang]
     name, note, to, text = d[lang]
-    x = route_extra(lang, d)
-    alternates = route_alternates(d)
-    h1 = t['route_h1'].format(name=name)
-    msg = t['route_wa'].format(to=to)
-    out = head(lang, route_title(lang, name), t['route_desc'].format(name=name), route_path(lang, d),
-               alternates=alternates, og=True, ld=ld_route(lang, d))
+    x = place_extra(lang, d)
+    alternates = place_alternates(d)
+    h1 = tk(lang, d, 'h1').format(name=name)
+    msg = tk(lang, d, 'wa').format(to=to)
+    out = head(lang, place_title(lang, d), place_desc(lang, d), place_path(lang, d),
+               alternates=alternates, og=True, ld=ld_place(lang, d))
     out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
 
-    rows = [('time', t['route_time'].format(min=x['min'])), ('dist', f"{x['km']} km")]
+    rows = [('price', cap(x['price']))] if 'price' in x else []
+    rows += [('time', t['route_time'].format(min=x['min'])), ('dist', f"{x['km']} km")]
     if C.INCLUDED:
         rows.append(('incl', cap(included_text(lang))))
     box = facts_box(f'AGP → {name}', rows + booking_rows(t), {**t['facts'], **t['route_facts']})
-    out += f'''<section class="section team route-hero">
+    out += service_hero(lang, place_parents(lang, d), name, tk(lang, d, 'eyebrow'), h1, tk(lang, d, 'lead').format(name=name), msg, box)
+    out += f'''<section class="section">
 <div class="wrap">
-<div class="section-head">
-<p class="crumbs"><a href="{t['path']}">{t['route_home']}</a> › {name}</p>
-<span class="eyebrow on-dark">{DOT}<span>{t['route_eyebrow']}</span></span>
-<h1>{h1}</h1>
-<p class="lead">{t['route_lead'].format(name=name)}</p>
-<a class="btn btn-wa" href="{wa(msg)}">{wa_icon(20)}{t['cta_hero']}</a>
-</div>
-{box}
-</div>
-</section>
-<section class="section">
-<div class="wrap">
-<div class="section-head"><h2>{t['route_zones_h2'].format(name=name)}</h2><p class="lead">{text}</p><p class="dest-note">{note}</p></div>
-<div class="grid-3">{steps_html(t)}</div>
+<div class="section-head"><h2>{tk(lang, d, 'zones_h2').format(name=name)}</h2><p class="lead">{text}</p><p class="dest-note">{note}</p></div>
+<div class="grid-3">{steps_html(t['steps'])}</div>
 </div>
 </section>
 '''
-    out += faq_section(t, route_faq_items(lang, d))
-    others = ''.join(f'<a class="chip" href="{route_path(lang, o)}">{o[lang][0]}</a>' for o in DEST if o is not d)
+    out += faq_section(t, place_faq_items(lang, d))
+    others = ''.join(f'<a class="chip" href="{place_path(lang, o)}">{o[lang][0]}</a>' for o in KIND[d['kind']]['items'] if o is not d)
     out += f'''<section class="section">
 <div class="wrap">
-<h2>{t['route_more_h2']}</h2>
+<h2>{tk(lang, d, 'more_h2')}</h2>
 <div class="chips">{others}</div>
 </div>
 </section>
 '''
     return out + cta_section(lang, msg) + '</main>\n' + footer(lang)
+
+
+# --- portada de golf: el paquete para grupos y los campos (cada uno con su página de lugar) --------
+def golf_hub_faq_items(lang):
+    return with_data(T[lang]['golf_hub_faq'], {'pax': C.MAX_PAX, 'courses': and_list([g[lang][0] for g in GOLF], lang)})
+
+def golf_hub(lang):
+    t = T[lang]
+    path, alternates, faq, msg = golf_hub_path(lang), alts(golf_hub_path), golf_hub_faq_items(lang), t['golf_wa_group']
+    area = [AIRPORT, {'@type': 'AdministrativeArea', 'name': 'Costa del Sol'}]
+    out = head(lang, t['golf_hub_title'], t['golf_hub_desc'], path, alternates=alternates, og=True,
+               ld=ld_page(lang, path, t['golf_hub_title'], t['golf_hub_desc'], t['golf_hub_h1'], KIND['golf']['offer'], area, [], faq))
+    out += '<body>\n' + header(lang, dict(alternates)) + '<main>\n'
+    rows = [('incl', cap(included_text(lang)))] if C.INCLUDED else []
+    box = facts_box(t['golf_hub_box'], rows + booking_rows(t), {**t['facts'], **t['route_facts']})
+    out += service_hero(lang, [], t['golf_hub_name'], t['golf_hub_eyebrow'], t['golf_hub_h1'], t['golf_hub_lead'], msg, box)
+    example = f'<p class="group-example">{t["golf_pack_example"].format(pax=C.MAX_PAX)}</p>\n' if C.MAX_PAX else ''
+    out += f'''<section class="section">
+<div class="wrap">
+<div class="section-head"><h2>{t['golf_pack_h2']}</h2><p class="lead">{t['golf_pack_lead']}</p></div>
+{example}<div class="grid-3">{steps_html(t['golf_pack'])}</div>
+</div>
+</section>
+<section class="section sand">
+<div class="wrap">
+<div class="section-head"><h2>{t['golf_courses_h2']}</h2><p class="lead">{t['golf_courses_lead']}</p></div>
+<div class="grid-4">
+{place_cards(lang, GOLF)}</div>
+</div>
+</section>
+<section class="section">
+<div class="wrap">
+<div class="section-head"><h2>{t['golf_winter_h2']}</h2><p class="lead">{t['golf_winter_p']}</p></div>
+</div>
+</section>
+'''
+    return out + faq_section(t, faq) + cta_section(lang, msg) + '</main>\n' + footer(lang)
 
 
 # --- páginas legales (solo ES, noindex) y 404 --------------------------------------------
@@ -615,7 +706,10 @@ def indexable_pages():
     """[(ruta, alternates, pintar)] de todas las páginas indexables: la misma lista para build() y el sitemap."""
     pages = [(T[l]['path'], ALTERNATES, lambda l=l: home(l)) for l in LANGS]
     for d in DEST:
-        pages += [(route_path(l, d), route_alternates(d), lambda l=l, d=d: route_page(l, d)) for l in LANGS]
+        pages += [(place_path(l, d), place_alternates(d), lambda l=l, d=d: place_page(l, d)) for l in LANGS]
+    pages += [(golf_hub_path(l), alts(golf_hub_path), lambda l=l: golf_hub(l)) for l in LANGS]
+    for d in GOLF:
+        pages += [(place_path(l, d), place_alternates(d), lambda l=l, d=d: place_page(l, d)) for l in LANGS]
     return pages
 
 def sitemap_xml():

@@ -12,9 +12,12 @@ FAKE = dict(DOMAIN='example.test', PHONE='34600000000', VTC_NO='MA-0000', RAZON_
 for k, v in FAKE.items():
     setattr(config, k, v)
 import build, check  # build lee config al importarse: después de rellenarlo
-# Minutos y km de prueba para los trayectos (los reales los pone Estela en content.DEST)
-for _d in build.DEST:
+# Minutos, km y precio de prueba para zonas y campos (los reales los pone Estela en content.DEST y content.GOLF)
+for _d in build.DEST + build.GOLF:
     _d['min'], _d['km'] = _d['min'] or 30, _d['km'] or 25
+    if 'price' in _d:
+        _d['price'] = _d['price'] or 60
+GOLF_HUB_ES, COURSE_ES = 'traslados-golf-costa-del-sol', 'traslado-golf-mijas-golf'
 ROUTE_ES, ROUTE_EN = 'aeropuerto-malaga-marbella', 'en/malaga-airport-marbella'
 
 
@@ -163,10 +166,10 @@ class Gate(unittest.TestCase):
         self.assertFails('lang="es", esperado "en"')
 
     # --- páginas de trayecto ---
-    def test_route_pages_exist_in_every_language(self):
-        for d in build.DEST:
+    def test_place_pages_exist_in_every_language(self):
+        for d in build.DEST + build.GOLF:
             for lang in build.LANGS:
-                self.assertTrue(os.path.isfile(os.path.join(self.dir, build.route_path(lang, d).lstrip('/'), 'index.html')))
+                self.assertTrue(os.path.isfile(os.path.join(self.dir, build.place_path(lang, d).lstrip('/'), 'index.html')))
 
     def test_route_not_linked_from_home(self):
         self.edit('index.html', f'href="/{ROUTE_ES}/"', 'href="/#destinos"')
@@ -184,17 +187,48 @@ class Gate(unittest.TestCase):
         self.edit(f'{ROUTE_ES}/index.html', '<summary>¿Dónde me espera', '<summary>¿Dónde me recoge')
         self.assertFails('FAQPage no coinciden')
 
-    def test_route_without_time_is_a_hole(self):
-        """Sin minutos reales el trayecto no se publica: nunca se inventan."""
-        d = build.DEST[0]
-        saved, d['min'] = d['min'], None
+    def assertHoleWithout(self, d, key, hole):
+        """Sin el dato real el lugar no se publica: nunca se inventa."""
+        saved, d[key] = d[key], None
         out = tempfile.mkdtemp()
         try:
             build.build(out)
-            self.assertTrue(any('hueco sin rellenar: RUTA_MIJAS_PUEBLO_MIN' in e for e in check.run(out, domain='example.test')))
+            errs = check.run(out, domain='example.test')
+            self.assertTrue(any(f'hueco sin rellenar: {hole}' in e for e in errs), errs)
         finally:
-            d['min'] = saved
+            d[key] = saved
             shutil.rmtree(out)
+
+    def test_route_without_time_is_a_hole(self):
+        self.assertHoleWithout(build.DEST[0], 'min', 'RUTA_MIJAS_PUEBLO_MIN')
+
+    def test_route_without_price_is_a_hole(self):
+        self.assertHoleWithout(build.DEST[0], 'price', 'RUTA_MIJAS_PUEBLO_PRICE')
+
+    def test_golf_course_without_km_is_a_hole(self):
+        self.assertHoleWithout(build.GOLF[0], 'km', 'GOLF_MIJAS_GOLF_KM')
+
+    def test_route_price_is_everywhere(self):
+        """El precio sale de un solo sitio: ficha, FAQ, description, JSON-LD y tarjeta de la portada."""
+        with open(os.path.join(self.dir, ROUTE_ES, 'index.html'), encoding='utf-8') as f:
+            txt = f.read()
+        self.assertEqual(txt.count('desde 60 €') + txt.count('Desde 60 €'), 5)  # description ×3 (meta, og, JSON-LD), ficha, FAQ
+        self.assertIn('"minPrice":60', txt)
+        with open(os.path.join(self.dir, 'index.html'), encoding='utf-8') as f:
+            self.assertEqual(f.read().count('Desde 60 €'), len(build.DEST))
+
+    # --- golf: la portada cuelga de la portada del sitio y los campos, de ella ---
+    def test_golf_hub_not_linked_from_home(self):
+        with open(os.path.join(self.dir, 'index.html'), encoding='utf-8') as f:
+            n = f.read().count(f'href="/{GOLF_HUB_ES}/"')
+        for _ in range(n):
+            self.edit('index.html', f'href="/{GOLF_HUB_ES}/"', 'href="/#destinos"')
+        self.assertFails(f'/{GOLF_HUB_ES}/: no está enlazada desde la portada /')
+        self.assertFails(f'/{COURSE_ES}/: no está enlazada desde la portada /')
+
+    def test_golf_course_orphan(self):
+        self.edit(f'{GOLF_HUB_ES}/index.html', f'href="/{COURSE_ES}/"', f'href="/{GOLF_HUB_ES}/"')
+        self.assertFails(f'/{COURSE_ES}/: no está enlazada desde la portada /')
 
 
 class TitularMirror(unittest.TestCase):
@@ -238,7 +272,7 @@ class NoInventedData(unittest.TestCase):
                 for q in gated:
                     self.assertNotIn(q, txt)
                 d = build.DEST[0]
-                with open(os.path.join(out, build.route_path(lang, d).lstrip('/'), 'index.html'), encoding='utf-8') as f:
+                with open(os.path.join(out, build.place_path(lang, d).lstrip('/'), 'index.html'), encoding='utf-8') as f:
                     txt = f.read()
                 gated = [q.format(name=d[lang][0]) for q, a, needs in build.T[lang]['route_faq'] if needs]
                 self.assertEqual(len(gated), 1)
