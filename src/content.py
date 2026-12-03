@@ -9,7 +9,6 @@ from config import BRAND
 T = {
 'es': {
     'path': '/',
-    'lang_label': 'Idioma',
     'serial_comma': True,
     'locale': 'es_ES',
     'title': 'Transfer aeropuerto Málaga y chófer privado · {brand}',
@@ -148,7 +147,6 @@ T = {
 },
 'en': {
     'path': '/en/',
-    'lang_label': 'Language',
     'serial_comma': True,
     'locale': 'en_GB',
     'title': 'Málaga Airport Transfers & Private Driver · {brand}',
@@ -341,26 +339,9 @@ INCLUDED_LABELS = {
     'luggage': {'es': 'el equipaje', 'en': 'luggage'},
 }
 
-# --- alemán, neerlandés, francés (content_i18n.py) ---------------------------------------------
-# Atendemos en español e inglés: lo que viaja por WhatsApp (mensajes, destinos, chips, grupos) y el chat de
-# ejemplo se toman de la versión inglesa. Así el equipo lee siempre inglés y no hay textos repetidos.
-from content_i18n import TEXT as _I18N
-_EN = T['en']
-for _lang, _t in _I18N.items():
-    _t = dict(_t)
-    for _k in ('wa_generic', 'wa_to', 'route_wa', 'chat'):
-        _t[_k] = _EN[_k]
-    _t['chips'] = [(label, msg) for label, (_, msg) in zip(_t['chips'], _EN['chips'], strict=True)]
-    _t['group_types'] = [g + (en[3],) for g, en in zip(_t['group_types'], _EN['group_types'], strict=True)]
-    for _d, (_name, _note, _route) in zip(DEST, _t.pop('dest'), strict=True):
-        _d[_lang] = (_name, _note, _d['en'][2], _route)
-    for _key, _label in _t.pop('included').items():
-        INCLUDED_LABELS[_key][_lang] = _label
-    T[_lang] = _t
-
 # Orden de los idiomas (selector, hreflang, sitemap). El primero es el de la raíz.
 LANGS = list(T)
-LANG_NAMES = {'es': 'Español', 'en': 'English', 'de': 'Deutsch', 'nl': 'Nederlands', 'fr': 'Français', 'fi': 'Suomi'}
+LANG_NAMES = {'es': 'Español', 'en': 'English'}
 
 
 def _brand(x):

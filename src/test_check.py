@@ -15,7 +15,7 @@ import build, check  # build lee config al importarse: después de rellenarlo
 # Minutos y km de prueba para los trayectos (los reales los pone Estela en content.DEST)
 for _d in build.DEST:
     _d['min'], _d['km'] = _d['min'] or 30, _d['km'] or 25
-ROUTE_ES, ROUTE_DE = 'aeropuerto-malaga-marbella', 'de/flughafen-malaga-marbella'
+ROUTE_ES, ROUTE_EN = 'aeropuerto-malaga-marbella', 'en/malaga-airport-marbella'
 
 
 class Gate(unittest.TestCase):
@@ -154,14 +154,6 @@ class Gate(unittest.TestCase):
         self.edit('index.html', '<a target="_blank" rel="noopener" class="wa-float"', '<a class="wa-float"')
         self.assertFails('pestaña nueva')
 
-    def test_lang_new_language(self):
-        self.edit('de/index.html', '<html lang="de">', '<html lang="es">')
-        self.assertFails('lang="es", esperado "de"')
-
-    def test_one_way_hreflang_new_language(self):
-        self.edit('fr/index.html', '<link rel="alternate" hreflang="nl" href="https://example.test/nl/">\n', '')
-        self.assertFails('hreflang no recíproco')
-
     def test_sitemap_hreflang_differs_from_page(self):
         self.edit('sitemap.xml', 'hreflang="x-default" href="https://example.test/en/"', 'hreflang="x-default" href="https://example.test/"')
         self.assertFails('sitemap: hreflang de')
@@ -181,12 +173,12 @@ class Gate(unittest.TestCase):
         self.assertFails(f'/{ROUTE_ES}/: no está enlazada desde la portada /')
 
     def test_route_missing_in_one_language(self):
-        os.remove(os.path.join(self.dir, ROUTE_DE, 'index.html'))
-        self.assertFails(f'/{ROUTE_DE}/, que no existe')
+        os.remove(os.path.join(self.dir, ROUTE_EN, 'index.html'))
+        self.assertFails(f'/{ROUTE_EN}/, que no existe')
 
     def test_route_lang(self):
-        self.edit(f'{ROUTE_DE}/index.html', '<html lang="de">', '<html lang="es">')
-        self.assertFails('lang="es", esperado "de"')
+        self.edit(f'{ROUTE_EN}/index.html', '<html lang="en">', '<html lang="es">')
+        self.assertFails('lang="es", esperado "en"')
 
     def test_route_faq_diverges(self):
         self.edit(f'{ROUTE_ES}/index.html', '<summary>¿Dónde me espera', '<summary>¿Dónde me recoge')

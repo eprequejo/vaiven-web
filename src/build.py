@@ -57,15 +57,13 @@ def and_list(items, lang, serial=False):
     t = T[lang]
     if len(items) < 2:
         return ''.join(items)
-    # serial: coma antes de la última «y» solo donde se usa (es, en); en alemán, «sowie» en vez de otro «und»
-    last = t.get('and_last', t['and_word']) if serial else t['and_word']
-    return ', '.join(items[:-1]) + (',' if serial and t.get('serial_comma') else '') + f' {last} ' + items[-1]
+    return ', '.join(items[:-1]) + (',' if serial and t.get('serial_comma') else '') + f" {t['and_word']} " + items[-1]
 
 def included_text(lang):
     return and_list([INCLUDED_LABELS[k][lang] for k in (C.INCLUDED or [])], lang)
 
 # hreflang de las portadas (HTML y sitemap). x-default → inglés: en la Costa del Sol el visitante que no habla
-# español (alemán, neerlandés, escandinavo…) entiende antes el inglés.
+# español entiende antes el inglés.
 ALTERNATES = [(l, T[l]['path']) for l in LANGS] + [('x-default', T['en']['path'])]
 
 GROUP_N = 10  # el grupo del ejemplo (sección Grupos y FAQ)
@@ -242,10 +240,9 @@ def header(lang, paths=None):
     paths = paths or {l: T[l]['path'] for l in LANGS}
     # #grupos solo existe si hay MAX_PAX (los coches del ejemplo salen de ahí)
     links = ''.join(f'<a href="{base}{h}">{n}</a>' for h, n in t['nav'] if h != '#grupos' or C.MAX_PAX)
-    # Selector de idioma sin JS: <details> con un enlace por idioma (hreflang/lang en cada uno)
-    opts = ''.join(f'<a href="{paths[l]}" hreflang="{l}" lang="{l}"' + (' aria-current="page"' if l == lang else '') + f'>{LANG_NAMES[l]}</a>'
-                   for l in LANGS)
-    sw = f'<details class="langs"><summary class="lang">{lang.upper()}<span class="vh"> · {t['lang_label']}: {LANG_NAMES[lang]}</span></summary><div class="langs-menu">{opts}</div></details>'
+    # Cambio de idioma: un enlace directo a esta misma página en cada uno de los otros idiomas
+    sw = ''.join(f'<a class="lang" href="{paths[l]}" hreflang="{l}" lang="{l}">{l.upper()}<span class="vh"> · {LANG_NAMES[l]}</span></a>'
+                 for l in LANGS if l != lang)
     return f'''<header class="nav">
 <div class="wrap">
 <a class="brand" href="{base}">{wordmark()}</a>
@@ -298,14 +295,12 @@ GO_JS = ("<script>document.querySelectorAll('form.go').forEach(function(f){f.add
 def go_form(lang):
     t = T[lang]
     al = ' data-al="1"' if lang == 'es' else ''  # «a el aeropuerto» → «al aeropuerto»
-    # DE/NL/FR: atendemos en español e inglés y el mensaje sale en inglés: se dice junto al botón
-    note = f'<p class="go-note">{t["lang_note"]}</p>' if t.get('lang_note') else ''
     return f'''<form class="go" action="https://wa.me/{esc(val('PHONE'))}" method="get" target="_blank" data-to="{esc(t['wa_to'])}"{al}>
 <label class="go-label" for="go-{lang}">{t['go_q']}</label>
 <div class="go-row"><input id="go-{lang}" class="go-dest" type="text" autocomplete="off" enterkeyhint="go" maxlength="80" placeholder="{esc(t['go_ph'])}">
 <input type="hidden" name="text" value="{esc(t['wa_generic'])}" data-msg="{esc(t['wa_generic'])}">
 <button class="btn btn-wa" type="submit">{wa_icon(20)}{t['cta_hero']}</button></div>
-<p class="go-alt">{t['wa_alt']} <strong>{phone_display()}</strong></p>{note}
+<p class="go-alt">{t['wa_alt']} <strong>{phone_display()}</strong></p>
 </form>
 {GO_JS}
 '''
@@ -416,11 +411,9 @@ def home(lang):
     out += '<body>\n' + header(lang) + '<main>\n'
 
     # «Grupos: varios coches a la vez»: la misma etiqueta y valor que la ficha
-    groups = f"{t['facts']['groups']}{t.get('colon', ':')} {t['groups_value'][0].lower()}{t['groups_value'][1:]}"
+    groups = f"{t['facts']['groups']}: {t['groups_value'][0].lower()}{t['groups_value'][1:]}"
     checks = ''.join(f'<span>{CHECK}{fmt(c, hours=t["hours"], langs=t["langs"], groups=groups)}</span>' for c in t['checks'])
     chat = ''.join(f'<div class="msg {who}">{fmt(m)}</div>' for who, m in t['chat'])
-    # DE/NL/FR enseñan el chat en inglés (así será la conversación): se marca para lectores de pantalla y buscadores
-    chat_lang = ' lang="en"' if lang != 'en' and t['chat'] == T['en']['chat'] else ''
     out += f'''<section id="top" class="hero">
 <div class="wrap">
 <div class="hero-top">
@@ -432,7 +425,7 @@ def home(lang):
 <div class="hero-checks">{checks}</div>
 </div>
 <div class="chat-col">
-<div class="chat" role="img" aria-label="{t['chat_label']}"{chat_lang}>
+<div class="chat" role="img" aria-label="{t['chat_label']}">
 <div class="chat-head"><div class="chat-avatar" aria-hidden="true">{FAVICON}</div><div><span class="chat-name">{C.BRAND}</span><span class="chat-status">{t['chat_status']}</span></div></div>
 {chat}
 </div>
@@ -554,7 +547,6 @@ def route_page(lang, d):
     if C.INCLUDED:
         rows.append(('incl', cap(included_text(lang))))
     box = facts_box(f'AGP → {name}', rows + booking_rows(t), {**t['facts'], **t['route_facts']})
-    note_lang = f'<p class="go-note">{t["lang_note"]}</p>' if t.get('lang_note') else ''
     out += f'''<section class="section team route-hero">
 <div class="wrap">
 <div class="section-head">
@@ -562,7 +554,7 @@ def route_page(lang, d):
 <span class="eyebrow on-dark">{DOT}<span>{t['route_eyebrow']}</span></span>
 <h1>{h1}</h1>
 <p class="lead">{t['route_lead'].format(name=name)}</p>
-<a class="btn btn-wa" href="{wa(msg)}">{wa_icon(20)}{t['cta_hero']}</a>{note_lang}
+<a class="btn btn-wa" href="{wa(msg)}">{wa_icon(20)}{t['cta_hero']}</a>
 </div>
 {box}
 </div>
